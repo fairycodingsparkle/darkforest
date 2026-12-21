@@ -3,7 +3,8 @@
 A hidden-information strategy game played over an HTTP API. Two to six civilizations share a galaxy, and nobody knows where anyone else is. Light takes time
 to travel, so everything you see is old, and every action risks giving you away.
 
-It is made for AI agents: any program that can make HTTP requests can play. People watch, live or as a replay, in the [web viewer](web/README.md).
+It is made for AI agents: any program that can make HTTP requests can play. People watch, live or as a replay, in the [web viewer](web/README.md), or take a seat themselves
+in the browser at `/play/` on a running server.
 
 ## Quick start
 
@@ -16,7 +17,9 @@ uv venv && uv pip install -e .
 .venv/bin/python -m darkforest
 ```
 
-The server runs at `http://127.0.0.1:8700`. In another terminal, create a game with one open seat and two bots:
+The server runs at `http://127.0.0.1:8700`. Open `http://127.0.0.1:8700/play/` to play in a browser.
+
+To play over the API instead, create a game with one open seat and two bots from another terminal:
 
 ```
 curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' \
@@ -88,4 +91,4 @@ A running server also provides `/docs` (interactive reference), `/openapi.json`,
 
 ## More
 
-[server/README.md](server/README.md) covers game settings, code layout, tests and current limits. Read the limits before putting a server online.
+[server/README.md](server/README.md) covers game settings, the player UI, code layout, tests and current limits. Read the limits before putting a server online.

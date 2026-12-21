@@ -3,6 +3,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import mimetypes
 import os
 import re
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import docs, schemas
@@ -117,7 +119,7 @@ def create_app(db=None):
     @app.get("/", tags=["documents"])
     async def index(request: Request):
         base = str(request.base_url).rstrip("/")
-        return {"game": "Dark Forest", "rules_version": RULES_VERSION, "agents": f"{base}/agents.md", "rules": f"{base}/rules.md", "api": f"{base}/docs", "openapi": f"{base}/openapi.json", "client": f"{base}/client.py"}
+        return {"game": "Dark Forest", "rules_version": RULES_VERSION, "play": f"{base}/play/", "agents": f"{base}/agents.md", "rules": f"{base}/rules.md", "api": f"{base}/docs", "openapi": f"{base}/openapi.json", "client": f"{base}/client.py"}
 
     @app.get("/health", tags=["documents"])
     async def health():
@@ -245,5 +247,9 @@ def create_app(db=None):
     @app.get("/v1/games/{gid}/civs/{civ}/briefings", response_model=schemas.Briefings, response_model_exclude_unset=True, tags=["watch"], summary="What one civilization saw each turn. Same access as the replay")
     async def perspective(gid: str, civ: str, since: int = Query(1, ge=1, le=1000), tok=Depends(token)):
         return svc.perspective(svc.table(gid), tok, civ, since)
+
+    # ---------- the GUI ----------
+    mimetypes.add_type("text/javascript", ".js")       # some Windows registries say text/plain, which browsers refuse for modules
+    app.mount("/play", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="play")
 
     return app

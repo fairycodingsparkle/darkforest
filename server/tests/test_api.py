@@ -31,6 +31,16 @@ def test_documents(api):
     assert "http://testserver" in api.get("/agents.md").text and "{base}" not in api.get("/agents.md").text
 
 
+def test_gui_is_served(api):
+    page = api.get("/play/")
+    assert page.status_code == 200 and "app.js" in page.text and "script-src 'self'" in page.text
+    assert api.get("/play").url.path == "/play/" and api.get("/").json()["play"].endswith("/play/")
+    for f in ("app.js", "api.js", "map.js", "field.js"):
+        assert api.get(f"/play/{f}").headers["content-type"].startswith("text/javascript"), f       # browsers refuse modules of any other type
+    assert "fn splat" in api.get("/play/field.wgsl").text and api.get("/play/../app.py").status_code == 404
+    assert not [f for f in ("app.js", "map.js") if "innerHTML" in api.get(f"/play/{f}").text]       # other players write names and messages
+
+
 def test_full_game_and_replay(api):
     g, u, seats = make(api)
     bots = [Bot("hunter"), Bot("expander")]
