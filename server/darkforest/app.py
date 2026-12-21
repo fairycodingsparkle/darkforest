@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import docs
+from . import docs, schemas
 from .bots import STYLES
 from .engine import PRESETS, RULES_VERSION
 from .orders import Submission
@@ -83,6 +83,7 @@ def create_app(db=None):
         svc.db.close()
 
     app = FastAPI(title="Dark Forest", version=RULES_VERSION, lifespan=life,
+                  responses={"4XX": {"model": schemas.Error, "description": "Refused, with a reason"}},
                   description="A hidden-information strategy game for people and AI agents. Start with [/agents.md](/agents.md) and [/rules.md](/rules.md).")
     app.state.service = svc
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -140,7 +141,7 @@ def create_app(db=None):
         return docs.rules_json()
 
     # ---------- lobby ----------
-    @app.post("/v1/games", status_code=201, tags=["lobby"], summary="Create a game")
+    @app.post("/v1/games", response_model=schemas.Created, response_model_exclude_unset=True, status_code=201, tags=["lobby"], summary="Create a game")
     async def create(body: NewGame):
         p = PRESETS[body.preset]
         s = body.model_dump(exclude={"name", "bots", "seed"})
@@ -153,7 +154,7 @@ def create_app(db=None):
             svc.sit(t, f"Bot {i + 1} ({b})", b)
         return {"game": svc.public(t), "host_token": h, "spectator_token": spec, "join_code": code}
 
-    @app.get("/v1/games", tags=["lobby"], summary="List public games")
+    @app.get("/v1/games", response_model=schemas.GameList, response_model_exclude_unset=True, tags=["lobby"], summary="List public games")
     async def games(status: Optional[Literal["lobby", "active", "finished"]] = None, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0, le=1_000_000)):
         rows = svc.db.execute("SELECT g.id, g.name, g.status, g.settings, g.created, count(s.seat) taken FROM games g LEFT JOIN seats s ON s.game=g.id "
                               "WHERE json_extract(g.settings,'$.visibility')='public' AND g.status!='aborted' AND (?1 IS NULL OR g.status=?1) GROUP BY g.id ORDER BY g.created DESC LIMIT ?2 OFFSET ?3",
@@ -161,11 +162,11 @@ def create_app(db=None):
         from .service import iso
         return {"games": [{"id": r["id"], "name": r["name"], "status": r["status"], "seats_taken": r["taken"], "settings": json.loads(r["settings"]), "created": iso(r["created"])} for r in rows]}
 
-    @app.get("/v1/games/{gid}", tags=["lobby"], summary="Public state of a game")
+    @app.get("/v1/games/{gid}", response_model=schemas.PublicGame, response_model_exclude_unset=True, tags=["lobby"], summary="Public state of a game")
     async def game(gid: str):
         return svc.public(svc.table(gid))
 
-    @app.post("/v1/games/{gid}/join", status_code=201, tags=["lobby"], summary="Take a seat and receive its secret token")
+    @app.post("/v1/games/{gid}/join", response_model=schemas.Joined, response_model_exclude_unset=True, status_code=201, tags=["lobby"], summary="Take a seat and receive its secret token")
     async def join(gid: str, body: Join):
         t = svc.table(gid)
         if t.row["join_code"] and (body.code or "").strip().upper() != t.row["join_code"]:
@@ -173,21 +174,21 @@ def create_app(db=None):
         s, tok = svc.sit(t, body.name)
         return {"token": tok, "seat": s["seat"], "civ": s["civ"], "game": svc.public(t)}
 
-    @app.post("/v1/games/{gid}/bots", status_code=201, tags=["host"], summary="Fill a seat with a bot")
+    @app.post("/v1/games/{gid}/bots", response_model=schemas.PublicGame, response_model_exclude_unset=True, status_code=201, tags=["host"], summary="Fill a seat with a bot")
     async def add_bot(gid: str, body: AddBot, tok=Depends(token)):
         t = svc.table(gid)
         host(t, tok)
         svc.sit(t, f"Bot {len(t.seats) + 1} ({body.style})", body.style)
         return svc.public(t)
 
-    @app.post("/v1/games/{gid}/start", tags=["host"], summary="Start a full game when auto_start is off")
+    @app.post("/v1/games/{gid}/start", response_model=schemas.PublicGame, response_model_exclude_unset=True, tags=["host"], summary="Start a full game when auto_start is off")
     async def start(gid: str, tok=Depends(token)):
         t = svc.table(gid)
         host(t, tok)
         svc.start(t)
         return svc.public(t)
 
-    @app.post("/v1/games/{gid}/abort", tags=["host"], summary="End a game without a winner")
+    @app.post("/v1/games/{gid}/abort", response_model=schemas.PublicGame, response_model_exclude_unset=True, tags=["host"], summary="End a game without a winner")
     async def abort(gid: str, tok=Depends(token)):
         t = svc.table(gid)
         host(t, tok)
@@ -195,26 +196,26 @@ def create_app(db=None):
         return svc.public(t)
 
     # ---------- play ----------
-    @app.get("/v1/games/{gid}/briefing", tags=["play"], summary="Everything your civilization can know")
+    @app.get("/v1/games/{gid}/briefing", response_model=schemas.Briefing, response_model_exclude_unset=True, tags=["play"], summary="Everything your civilization can know")
     async def briefing(gid: str, turn: Optional[int] = Query(None, ge=1, le=1000), format: Literal["json", "md"] = "json", tok=Depends(token)):
         t = svc.table(gid)
         v = svc.briefing(t, svc.seat(t, tok), turn)
         return PlainTextResponse(docs.briefing_md(v)) if format == "md" else v
 
-    @app.post("/v1/games/{gid}/orders", tags=["play"], summary="Submit or replace this turn's orders")
+    @app.post("/v1/games/{gid}/orders", response_model=schemas.Accepted, response_model_exclude_unset=True, tags=["play"], summary="Submit or replace this turn's orders")
     async def orders(gid: str, body: Submission, dry_run: bool = False, tok=Depends(token)):
         t = svc.table(gid)
         cost = svc.submit(t, svc.seat(t, tok), body.model_dump(exclude_none=True), dry_run)
         return {"accepted": True, "dry_run": dry_run, "turn": body.turn, "cost": cost, "resolved": not dry_run and (t.game.turn > body.turn)}
 
-    @app.get("/v1/games/{gid}/wait", tags=["play"], summary="Long poll: returns once the given turn is over")
+    @app.get("/v1/games/{gid}/wait", response_model=schemas.Waited, response_model_exclude_unset=True, tags=["play"], summary="Long poll: returns once the given turn is over")
     async def wait(gid: str, turn: int = Query(0, ge=0, le=1000, description="The turn you just played. 0 waits for the game to start."), timeout: float = Query(25, ge=0, le=60)):
         t = svc.table(gid)
         done = lambda: t.row["status"] in ("finished", "aborted") or (t.game is not None and t.game.turn > turn)
         ready = await svc.wait(t, done, timeout)
         return {"ready": ready, "status": t.row["status"], "turn": t.game.turn if t.game else None, "waiting_for": [s["name"] for s in svc.waiting(t)]}
 
-    @app.post("/v1/games/{gid}/resign", tags=["play"], summary="Abandon the game for good")
+    @app.post("/v1/games/{gid}/resign", response_model=schemas.PublicGame, response_model_exclude_unset=True, tags=["play"], summary="Abandon the game for good")
     async def resign(gid: str, tok=Depends(token)):
         t = svc.table(gid)
         svc.resign(t, svc.seat(t, tok))
@@ -237,8 +238,12 @@ def create_app(db=None):
                     yield ": still here\n\n"
         return StreamingResponse(feed(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
-    @app.get("/v1/games/{gid}/replay", tags=["watch"], summary="Full record: public once finished, or live with a spectator token")
+    @app.get("/v1/games/{gid}/replay", response_model=schemas.Replay, response_model_exclude_unset=True, tags=["watch"], summary="Full record: public once finished, or live with a spectator token")
     async def replay(gid: str, tok=Depends(token)):
         return svc.replay(svc.table(gid), tok)
+
+    @app.get("/v1/games/{gid}/civs/{civ}/briefings", response_model=schemas.Briefings, response_model_exclude_unset=True, tags=["watch"], summary="What one civilization saw each turn. Same access as the replay")
+    async def perspective(gid: str, civ: str, since: int = Query(1, ge=1, le=1000), tok=Depends(token)):
+        return svc.perspective(svc.table(gid), tok, civ, since)
 
     return app

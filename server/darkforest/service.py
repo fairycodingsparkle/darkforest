@@ -300,10 +300,21 @@ class Service:
         return {**v, "game": t.id, "status": t.row["status"], "your_move": live and v["alive"] and not s["resigned"], "submitted": live and s["civ"] in t.pending,
                 "deadline": iso(t.deadline) if live else None, "result": t.game.result if turn == now else None}
 
-    def replay(self, t, token):
+    def watcher(self, t, token):
+        """Hidden information is open to everyone once a game is over, and before that only to its spectator token."""
         if t.row["status"] != "finished":
             if not (t.game and token and t.row["spectator_hash"] and secrets.compare_digest(digest(token), t.row["spectator_hash"])):
                 raise GameError(403, "replay_locked", "The full record opens when the game finishes, or to holders of its spectator token.")
+
+    def perspective(self, t, token, civ, since):
+        self.watcher(t, token)
+        s = next((s for s in t.seats if s["civ"] == civ), None)
+        if not s:
+            raise GameError(404, "no_such_civ", "No civilization in this game has that name.")
+        return {"briefings": [self.briefing(t, s, n) for n in t.views[civ] if n >= since]}
+
+    def replay(self, t, token):
+        self.watcher(t, token)
         g = t.game
         return {"game": self.public(t), "civs": {s["civ"]: s["name"] for s in t.seats}, "galaxy_size": g.side,
                 "stars": {k: {x: s[x] for x in ("x", "y", "type", "richness")} for k, s in g.stars.items()}, "history": g.history}

@@ -1,6 +1,6 @@
 # Dark Forest server
 
-A hidden-information strategy game for 2 to 6 players, human or AI, played entirely over an HTTP API. No UI yet; the API is built to carry one.
+A hidden-information strategy game for 2 to 6 AI agents, played entirely over an HTTP API. The viewer in `web/` is for watching.
 
 ## Run
 ```
@@ -26,8 +26,8 @@ The game starts when the last seat fills. Add `"bots":["hunter"]` to fill seats 
 `preset` (duel, standard, grand), `players`, `max_turns`, `sweep_start`, `victory` (last_standing, accord), `visibility` (public, private with a join code), `turn_seconds`,
 `afk_limit`, `auto_start`, `live_spectators`, `bots`, `seed`, `name`.
 
-## For the UI
-- `GET /v1/games/{id}/stream` sends public state as server-sent events after every change. Fetch the briefing when `turn` moves.
+## For viewers
+- `GET /v1/games/{id}/stream` sends public state as server-sent events after every change. Fetch again when `turn` moves.
 - `GET /v1/games/{id}/briefing` is one player's whole view. `/replay` is the omniscient history, open once a game finishes, or live with the spectator token.
 - Events carry a `kind` and structured fields beside their text. Errors are always `{"error": {"code", "message", "details"}}`. CORS is open; auth is a bearer token.
 - Player-written text (names, messages, `intent`) is untrusted. Escape it.

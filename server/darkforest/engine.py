@@ -440,7 +440,8 @@ class Game:
             else:
                 add(flash, origin["id"], {"strike": 25, "missile": 3, "scan": 2, "beam": o.get("energy", 0) / 10}.get(k, 0))
             self.flights.append(f)
-            log(f"{name} sends {k} {origin['id']} -> {target['id']}, arriving turn {t + eta}", kind=k, civ=name, origin=origin["id"], star=target["id"], arrives=t + eta,
+            what = {"colonize": "a colony ship", "beam": "a message"}.get(k, f"a {k}")
+            log(f"{name} sends {what} from {origin['id']} to {target['id']}, arriving turn {t + eta}", kind=k, civ=name, origin=origin["id"], star=target["id"], arrives=t + eta,
                 **({"message": o["text"], "signed": f["signed"], "energy": f["energy"], "intel": [x["star"] for x in f["intel"]]} if k == "beam" else {}))
 
     def land(self, arrivals, log):
@@ -688,5 +689,5 @@ class Game:
                           "emission": round(self.emission.get(self.turn - 1, {}).get(k, 0), 2)} for k, s in self.stars.items()},
             "civs": {n: {"alive": c["alive"], "energy": c["energy"], "income": c["income"], "tech": dict(c["tech"]), "posture": c["posture"], "stars": len(self.owned(n)),
                          "score": self.score(n), "kills": c["kills"], "deadman": list(c["deadman"]), "accords": list(c["accords"]),
-                         "intent": (subs.get(n) or {}).get("intent", "")} for n, c in self.civs.items()},
+                         "intent": (subs.get(n) or {}).get("intent", ""), "orders": (subs.get(n) or {}).get("orders", [])} for n, c in self.civs.items()},
             "flights": [{k: f[k] for k in ("id", "kind", "start", "owner", "origin", "star", "launched", "arrives")} for f in self.flights]})

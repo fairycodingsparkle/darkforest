@@ -8,3 +8,7 @@ __pycache__/
 *.db-shm
 # Secret seat tokens
 darkforest-seat.json
+# Web
+node_modules/
+dist/
+web/openapi.json

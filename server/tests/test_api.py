@@ -69,6 +69,20 @@ def test_orders_are_secret_replaceable_and_checked(api):
     assert v["turn"] == 2 and v["tech"]["drive"] == 1 and v["energy"] == 32
 
 
+def test_response_models_match_the_data_exactly(api):
+    """The published schema must neither drop nor invent fields."""
+    g, u, seats = make(api, players=3, bots=["herald"], victory="accord")
+    t, bots = api.app.state.service.table(g["game"]["id"]), [Bot("hunter"), Bot("shade")]
+    svc, plain = api.app.state.service, lambda x: json.loads(json.dumps(x))
+    while t.row["status"] == "active":
+        for tok, bot in zip(seats, bots):
+            got, raw = api.get(u + "/briefing", headers=H(tok)).json(), svc.briefing(t, svc.seat(t, tok))
+            assert got == plain(raw)
+            if got["your_move"]:
+                api.post(u + "/orders", json=bot.orders(got), headers=H(tok))
+    assert api.get(u + "/replay").json() == plain(svc.replay(t, None)) and api.get(u).json() == plain(svc.public(t))
+
+
 def test_lobby_rules(api):
     g, u, _ = make(api, 1, visibility="private", auto_start=False)
     join = lambda **k: api.post(u + "/join", json=k)
@@ -121,6 +135,10 @@ def test_resign_and_live_spectator(api):
     assert api.get(u).json()["settings"]["live_spectators"] is True
     assert api.get(u + "/replay", headers=H(g["spectator_token"])).json()["history"][0]["turn"] == 0
     assert code(api.get(u + "/replay", headers=H(a))) == (403, "replay_locked")
+    see = lambda t, civ="VEIL", q="": api.get(f"{u}/civs/{civ}/briefings{q}", headers=H(t))
+    assert code(see(a)) == code(see(g["host_token"])) == (403, "replay_locked") and code(see(g["spectator_token"], "NOBODY")) == (404, "no_such_civ")
+    assert [b["turn"] for b in see(g["spectator_token"]).json()["briefings"]] == [1] and see(g["spectator_token"], q="?since=2").json() == {"briefings": []}
+    assert see(g["spectator_token"]).json()["briefings"][0] in [api.get(u + "/briefing", headers=H(t)).json() for t in (a, b)]
     api.post(u + "/resign", headers=H(a)); api.post(u + "/orders", json={"turn": 1}, headers=H(b))
     r = api.get(u).json()
     assert r["status"] == "finished" and r["result"]["reason"] == "last_standing"
