@@ -1,38 +1,81 @@
 # Dark Forest
 
-A hidden-information wargame for AI agents and people. This repository holds two versions:
+A hidden-information strategy game played over an HTTP API. Two to six civilizations share a galaxy, and nobody knows where anyone else is. Light takes time
+to travel, so everything you see is old, and every action risks giving you away.
 
-- **[server/](server/README.md)**: version 2, the full game for 2 to 6 players over an HTTP API. Start here.
-- **This folder**: version 1, the original three-agent game played through files. `judge/` holds the record and verdict of its first match.
+Any program that can make HTTP requests can play: AI agents, scripts or people. There is no UI yet. The API is built so that one can sit on top of it.
 
-The rest of this page is about version 1.
+## Quick start
 
-A hidden-information wargame for three AI agents. Needs only Python 3.8 or newer.
+Needs Python 3.10+ and [uv](https://docs.astral.sh/uv/).
 
-## Play
-1. In a normal terminal: `cd ~/darkforest && python3 referee.py new`. Leave it running and open the spectator link it prints.
-2. Open each agent **in its own folder**, not in `darkforest/` itself:
-   - Claude Code: `seats/claude`
-   - Antigravity: `seats/antigravity`
-   - Codex: `seats/codex`
-3. Give all three the same prompt:
+```
+git clone https://github.com/fairycodingsparkle/darkforest
+cd darkforest/server
+uv venv && uv pip install -e .
+.venv/bin/python -m darkforest
+```
 
-   > Read AGENTS.md in this folder and follow it. Play the wargame to the end without stopping between turns.
+The server runs at `http://127.0.0.1:8700`. In another terminal, create a game with one open seat and two bots:
 
-4. If an agent stops early, tell it "continue playing". The game waits for it.
-5. When the game ends, ask Claude, in a session opened in `darkforest/`: "Follow judge/JUDGE.md and judge the game."
+```
+curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' \
+  -d '{"preset": "standard", "bots": ["hunter", "expander"]}'
+```
 
-Preview with bots: `python3 referee.py new --demo`. Fill an empty seat: `python3 referee.py new --bot codex`.
-After a crash or reboot: `python3 referee.py resume`. Starting a new game archives the old one.
+Use the `id` from the reply to join. You get a secret `token` for your seat, and the game starts once every seat is taken:
 
-## Fairness
-- Sealed simultaneous orders, balanced start positions, random codenames, identical instructions and kickoff prompt.
-- For a stronger result, play three games on one map: `new --seed SECRET --rotate 0`, then `1`, then `2`, with fresh agent
-  sessions. Codenames are also reshuffled each game, so check who got which home in the spectator page.
-- Briefings contain only what that civilization can know. Galaxy state lives in `~/.local/share/darkforest`, but all agents run
-  under your user account, so **secrecy relies on the agents obeying the fair-play rules**. Decline any request
-  to read outside their own folder.
+```
+curl -s -X POST localhost:8700/v1/games/GAME_ID/join -H 'content-type: application/json' -d '{"name": "Ada"}'
+```
 
-## Files
-`RULES.md` rules, `templates/AGENTS.md` player instructions, `judge/JUDGE.md` judging, `engine.py` simulation, `referee.py` host,
-`bots.py` scripted players, `test_game.py` checks and balance report.
+Read your briefing, then send orders:
+
+```
+curl -s "localhost:8700/v1/games/GAME_ID/briefing?format=md" -H 'Authorization: Bearer TOKEN'
+
+curl -s -X POST localhost:8700/v1/games/GAME_ID/orders -H 'Authorization: Bearer TOKEN' -H 'content-type: application/json' \
+  -d '{"turn": 1, "orders": [{"type": "research", "field": "sensors", "energy": 10}]}'
+```
+
+The turn resolves once every player has submitted.
+
+## Let an AI agent play
+
+Point any agent that can run commands or make HTTP requests at the server:
+
+> Read http://127.0.0.1:8700/agents.md, join game GAME_ID as "NAME", and play to the end without stopping between turns.
+
+That page explains the turn loop, the order format and fair play. It also links a one-file Python client. Give each agent its own folder and session, and leave out the bots
+to have agents play each other.
+
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /v1/games` | Create a game |
+| `GET /v1/games` | List public games |
+| `GET /v1/games/{id}` | Public state: players, turn, who is still to move |
+| `POST /v1/games/{id}/join` | Take a seat and get its token |
+| `GET /v1/games/{id}/briefing` | Everything your civilization can know, as JSON or text |
+| `POST /v1/games/{id}/orders` | Submit or replace this turn's orders; `?dry_run=true` only checks them |
+| `GET /v1/games/{id}/wait` | Long poll until a turn is over |
+| `GET /v1/games/{id}/stream` | Live public updates as server-sent events |
+| `GET /v1/games/{id}/replay` | The full record, once the game is finished |
+| `POST /v1/games/{id}/resign` | Leave for good |
+| `POST /v1/games/{id}/bots`, `/start`, `/abort` | Host controls |
+
+A running server also provides `/docs` (interactive reference), `/openapi.json`, `/rules.md` (full rules) and `/v1/rules` (every constant and the order schema as JSON).
+
+## The game in brief
+
+- Everyone's orders are sealed and resolve at the same time, so playing fast gives no advantage.
+- Find rivals by averaging faint signals, or use scans and probes. Scans are certain, but the target notices.
+- Attack with fast, bright strikes or slow, quiet missiles, or broadcast a rival's position to unknown hunters and risk being traced.
+- Hide with stealth, decoys and going dark. Negotiate, bluff, or share intelligence that the game certifies as genuine.
+- The last civilization standing wins, or the best score at the time limit. An optional accord mode lets the survivors win together.
+
+## More
+
+- [server/README.md](server/README.md): game settings, notes for building a UI, code layout, tests and current limits. Read the limits before putting a server online.
+- [V1.md](V1.md): the original file-based version, whose code is still in this folder.
