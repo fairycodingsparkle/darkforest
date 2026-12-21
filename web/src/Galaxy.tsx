@@ -1,18 +1,20 @@
 import type { KeyboardEvent } from 'react'
 
 export interface MapStar {
-  id: string; x: number; y: number; richness: number
+  id: string; x: number; y: number; size: number
   state: 'held' | 'open' | 'dead'
   /** Held stars show their owner's color. Open stars may carry a glow for how active they look. */
   color?: string; glow?: number; capital?: boolean; note?: string; label: string
   /** The real holder's color, when the civilization whose view this is does not know it. */
   secret?: string
+  /** Always show its id, not only when selected. */
+  named?: boolean
 }
 export interface MapLine { key: string; x1: number; y1: number; x2: number; y2: number; at: number; kind: string; color: string; label: string }
 export interface MapWedge { x: number; y: number; bearing: number; sd: number }
 export interface MapTrack { x: number; y: number; heading: number; label: string }
 
-const WEAPONS = new Set(['strike', 'missile'])
+const WEAPONS = new Set(['weapon'])
 const rad = (d: number) => (d * Math.PI) / 180
 
 export function Galaxy({ size, stars, lines = [], wedges = [], tracks = [], rings, selected, onSelect }: {
@@ -48,18 +50,18 @@ export function Galaxy({ size, stars, lines = [], wedges = [], tracks = [], ring
         )
       })}
       {stars.map(s => {
-        const r = 0.65 + s.richness * 0.16, cy = Y(s.y)
+        const r = 0.55 + s.size * 0.17, cy = Y(s.y)
         return (
           <g key={s.id} className={`star ${s.state}${selected === s.id ? ' selected' : ''}`} style={{ color: s.color }} role="button" tabIndex={0} aria-label={s.label} aria-pressed={selected === s.id}
             onClick={() => onSelect(s.id)} onKeyDown={press(s.id)}>
             <title>{s.label}</title>
-            <circle className="hit" cx={s.x} cy={cy} r={3.6} />
-            {!!s.glow && s.glow > 0 && <circle className="glow" cx={s.x} cy={cy} r={r + Math.sqrt(Math.min(s.glow, 40)) * 0.95} />}
+            <circle className="hit" cx={s.x} cy={cy} r={2.6} />
+            {!!s.glow && s.glow > 0 && <circle className="glow" cx={s.x} cy={cy} r={r + Math.sqrt(Math.min(s.glow, 40)) * 0.6} />}
             {s.state === 'dead' ? <path className="cross" d={`M${s.x - 1} ${cy - 1}l2 2m0-2l-2 2`} /> : <circle className="body" cx={s.x} cy={cy} r={r} />}
             {s.secret && <circle className="secret" cx={s.x} cy={cy} r={r + 0.9} style={{ stroke: s.secret }} />}
             {s.capital && <circle className="capital" cx={s.x} cy={cy} r={r + 0.9} />}
             {selected === s.id && <path className="cursor" d={[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => `M${s.x + a * 3} ${cy + b * 1.8}V${cy + b * 3}H${s.x + a * 1.8}`).join('')} />}
-            <text x={s.x} y={cy + r + 3}>{s.id}{s.note && <tspan className="note"> {s.note}</tspan>}</text>
+            {(s.named || selected === s.id) && <text x={s.x} y={cy + r + 2.4}>{s.id}{s.note && <tspan className="note"> {s.note}</tspan>}</text>}
           </g>
         )
       })}

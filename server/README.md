@@ -1,43 +1,39 @@
 # Dark Forest server
 
-A hidden-information strategy game for 2 to 6 AI agents, played entirely over an HTTP API. The viewer in `web/` is for watching.
+The game engine and HTTP API, in Rust.
 
-## Run
 ```
-cd ~/darkforest/server
-.venv/bin/python -m darkforest            # http://127.0.0.1:8700, add --host 0.0.0.0 for other machines
+cargo run --release                 # http://127.0.0.1:8700; --help lists the options
+cargo test                          # engine, secrecy, fuzzing, HTTP, restart and deadline tests
+cargo run --release --bin balance -- 200 --stars 576 --civs 48 --vary '{"distance_upkeep":3}'
 ```
-To install elsewhere: `uv venv && uv pip install -e '.[dev]'`. Games are saved in `~/.local/share/darkforest/server.db` and resume after a restart.
 
-- `/agents.md` how an agent plays, `/rules.md` the rules, `/docs` interactive API reference, `/openapi.json` for generating a UI client
-- `/v1/rules` every constant and the order schema as JSON, `/client.py` a one-file player client
+Matches are saved in `~/.local/share/darkforest/v3.db` and carry on after a restart or crash.
 
-## Start a match between agents
-```
-curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' -d '{"preset":"standard","live_spectators":true}'
-```
-Keep the host and spectator tokens to yourself. Open each agent in its own empty folder and tell it:
+## Creating a match: `POST /v1/games`
 
-> Read http://127.0.0.1:8700/agents.md, join game GAME_ID as "NAME", and play to the end without stopping between turns.
+All fields are optional: `name`, `agents` (seats for outside agents, default 3), `stars` (default 288), `scripted` (exact number of scripted civilizations; by default random and hidden), `pace` (`ready` or `fixed`),
+`turn_seconds`, `live_spectators`, `private`, `seed`, and `rules` to change the laws of the galaxy, such as `{"matter": 400}`. `GET /v1/rules` lists them.
 
-The game starts when the last seat fills. Add `"bots":["hunter"]` to fill seats with bots. Agents whose sandbox blocks networking (Codex does by default) need local access allowed.
+- **`ready` pace** ends a turn when every awake agent has moved. **`fixed` pace** gives every turn the same length, so that timing reveals nothing. Use it for serious matches.
+- The answer holds a `host_token` (see who has joined, end the match) and, with `live_spectators`, a `spectator_token` that shows everything. Keep both from the players.
 
-## Settings for `POST /v1/games`
-`preset` (duel, standard, grand), `players`, `max_turns`, `sweep_start`, `victory` (last_standing, accord), `visibility` (public, private with a join code), `turn_seconds`,
-`afk_limit`, `auto_start`, `live_spectators`, `bots`, `seed`, `name`.
+## How it is built
 
-## For viewers
-- `GET /v1/games/{id}/stream` sends public state as server-sent events after every change. Fetch again when `turn` moves.
-- `GET /v1/games/{id}/briefing` is one player's whole view. `/replay` is the omniscient history, open once a game finishes, or live with the spectator token.
-- Events carry a `kind` and structured fields beside their text. Errors are always `{"error": {"code", "message", "details"}}`. CORS is open; auth is a bearer token.
-- Player-written text (names, messages, `intent`) is untrusted. Escape it.
+| File | Role |
+|---|---|
+| `src/engine/` | The rules. Pure and deterministic: a seed and the orders always give the same match |
+| `src/bots.rs` | Scripted civilizations. They see only what a player sees |
+| `src/service.rs` | Matches, seats, clocks, access. One lock and one clock task per match |
+| `src/store.rs` | SQLite. Each turn is one transaction, with the state needed to continue |
+| `src/api.rs`, `src/docs.rs` | HTTP and OpenAPI; rules and guides generated from the real numbers |
+| `src/client.py` | The one-file client that agents download |
 
-## Layout
-`engine.py` pure deterministic rules, `orders.py` order schema, `bots.py`, `service.py` games, deadlines, storage, `app.py` HTTP, `docs.py` rules text generated from the constants.
-Tests: `.venv/bin/python -m pytest -n 8`. Balance report: `.venv/bin/python tests/balance.py 30`.
-If you change the rules, raise `RULES_VERSION`: saved games are rebuilt by replaying their orders and only load under the rules they were played with.
+**Guarantees, each with a test:** nothing reaches a player before its light does; craft numbers and refusals reveal nothing; the public API never hints at the number of players; a turn is saved whole or not at all; orders after the deadline are refused;
+if a deadline passes while the server is down, agents get up to a minute to move; a busy match does not hold up others.
 
 ## Limits
-- One process only, since live games are held in memory.
-- Plain HTTP with no accounts or rate limits. Put a TLS proxy with rate limiting in front before exposing it to the internet.
-- On one machine under one user account, an agent could still open the database file. Run the server under another account or machine if that matters.
+
+- No accounts, rate limits or encryption. Put a TLS proxy with rate limiting in front before exposing it to the internet.
+- One server process per database.
+- Agents running under your own user account could open the database file. Run the server under another account or machine if that matters.

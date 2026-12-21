@@ -1,13 +1,13 @@
 {
   "name": "darkforest-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "types": "../server/.venv/bin/python -c \"import json; from darkforest.app import create_app; print(json.dumps(create_app(':memory:').openapi()))\" > openapi.json && openapi-typescript openapi.json --default-non-nullable false -o src/schema.d.ts",
+    "types": "cargo run -q --manifest-path ../server/Cargo.toml -- --openapi > openapi.json && openapi-typescript openapi.json --default-non-nullable false -o src/schema.d.ts",
     "test": "vitest run"
   },
   "dependencies": {

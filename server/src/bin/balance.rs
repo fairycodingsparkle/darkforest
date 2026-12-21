@@ -1,0 +1,123 @@
+//! Plays many galaxies of scripted civilizations and reports which strategies win, how civilizations die, and whether the game stays open.
+use clap::Parser;
+use darkforest::{bots::{self, Style}, engine::{Game, rules::Rules, types::*}};
+use rand::RngExt;
+use rayon::prelude::*;
+use std::{collections::BTreeMap, time::Instant};
+
+#[derive(Parser)]
+struct Args {
+    /// Galaxies per setting
+    #[arg(default_value_t = 100)]
+    galaxies: u32,
+    #[arg(long, default_value_t = 288)]
+    stars: usize,
+    /// Fixed number of civilizations; by default 1 per 18 to 1 per 9 stars
+    #[arg(long)]
+    civs: Option<usize>,
+    #[arg(long, default_value_t = 0)]
+    seed: u32,
+    /// Rule changes to compare, as JSON objects, e.g. '{"matter":150}'
+    #[arg(long)]
+    vary: Vec<String>,
+}
+
+struct Match {
+    styles: Vec<Style>,
+    out: Outcome,
+    alive: Vec<bool>,
+    heat: Vec<f64>,
+    starved: u32,
+    killed: u32,
+    shots: u32,
+    first_shot: u32,
+    first_found: u32,
+    messages: u32,
+    lead: [bool; 2],
+    end_worlds: usize,
+    end_development: i32,
+}
+
+fn run(seed: String, stars: usize, civs: Option<usize>, rules: &Rules) -> Match {
+    let probe = Game::new(&seed, 60, 2, Rules::default()).unwrap();
+    let mut r = probe.rng("setup");
+    let n = civs.unwrap_or_else(|| r.random_range(stars / 18..=stars / 9));
+    let mut g = Game::new(&seed, stars, n, rules.clone()).expect("map");
+    let off = r.random_range(0..6);
+    let styles: Vec<Style> = (0..n).map(|k| Style::ALL[(k + off) % 6]).collect();
+    let mut m = Match { styles, out: Outcome { winner: 0, ending: Ending::FinalTurn, last_turn: 0, ranking: vec![], legacy: vec![], qualified: vec![] }, alive: vec![], heat: vec![0.0; n], starved: 0, killed: 0, shots: 0, first_shot: 999, first_found: 999, messages: 0, lead: [false; 2], end_worlds: 0, end_development: 0 };
+    let mut leads = [0; 2];
+    let mut struck = vec![0u32; n];
+    while !g.over() {
+        let t = g.turn;
+        let mut subs = BTreeMap::new();
+        for k in (0..n).filter(|k| g.civs[*k].alive) {
+            let b = g.briefing(k);
+            if b.events.iter().any(|e| e.kind == Kind::Discovery) { m.first_found = m.first_found.min(t) }
+            let s = bots::play(m.styles[k], &b, &g.survey_of(k), rules, &mut g.rng(&format!("bot:{k}")));
+            if let Err(e) = g.check(k, &s) { panic!("{seed} turn {t} {:?}: {e:?}\n{:?}", m.styles[k], s.orders) }
+            subs.insert(k, s);
+        }
+        let rec = g.resolve(&subs);
+        for (s, h) in &rec.heat { if let Some(w) = rec.worlds.get(s) { m.heat[w.owner] += h } }
+        for l in &rec.log {
+            match l.kind {
+                LogKind::Launch if l.text.contains("weapon") => { m.shots += 1; m.first_shot = m.first_shot.min(t) }
+                LogKind::Destroyed => struck[l.target.unwrap()] = t,
+                LogKind::Speak => m.messages += 1,
+                LogKind::Extinct => { let c = l.civ.unwrap(); if t - struck[c] <= 6 && struck[c] > 0 { m.killed += 1 } else { m.starved += 1 } }
+                _ => {}
+            }
+        }
+        for (i, at) in [rules.turns / 3, rules.turns * 4 / 5].into_iter().enumerate() {
+            if t == at { leads[i] = (0..n).max_by(|a, b| g.civs[*a].legacy.total_cmp(&g.civs[*b].legacy)).unwrap() }
+        }
+        if let Some(o) = &g.outcome {
+            m.end_worlds = rec.civs[o.winner].worlds;
+            m.end_development = rec.civs[o.winner].development;
+        }
+    }
+    m.out = g.outcome.clone().unwrap();
+    m.lead = leads.map(|l| l == m.out.winner);
+    m.alive = g.civs.iter().map(|c| c.alive).collect();
+    m.heat.iter_mut().zip(&g.civs).for_each(|(h, c)| *h /= c.died.unwrap_or(rules.turns) as f64);
+    m
+}
+
+fn main() {
+    let a = Args::parse();
+    let base = serde_json::to_value(Rules::default()).unwrap();
+    let mut sets = vec![("default".to_string(), Rules::default())];
+    for v in &a.vary {
+        let mut x = base.clone();
+        x.as_object_mut().unwrap().extend(serde_json::from_str::<serde_json::Map<_, _>>(v).expect("--vary takes a JSON object"));
+        sets.push((v.clone(), serde_json::from_value(x).expect("unknown rule")));
+    }
+    println!("{:34} wins % by strategy: Hermit Builder Sprawler Raider Trader Refuge | same, top quarter | same, survived", "");
+    for (name, rules) in sets {
+        let start = Instant::now();
+        let ms: Vec<Match> = (0..a.galaxies).into_par_iter().map(|i| run(format!("b{}", a.seed + i), a.stars, a.civs, &rules)).collect();
+        let n = ms.len() as f64;
+        let share = |f: &dyn Fn(Style) -> f64| Style::ALL.iter().map(|s| format!("{:3.0}", f(*s))).collect::<Vec<_>>().join(" ");
+        let wins = share(&|s| 100.0 * ms.iter().filter(|m| m.styles[m.out.winner] == s).count() as f64 / n);
+        let tops: Vec<Style> = ms.iter().flat_map(|m| m.out.ranking[..m.styles.len() / 4].iter().map(|c| m.styles[*c])).collect();
+        let top = share(&|s| 100.0 * tops.iter().filter(|x| **x == s).count() as f64 / tops.len() as f64);
+        let lived = share(&|s| { let v: Vec<bool> = ms.iter().flat_map(|m| m.styles.iter().zip(&m.alive).filter(|(x, _)| **x == s).map(|(_, a)| *a)).collect(); 100.0 * v.iter().filter(|a| **a).count() as f64 / v.len() as f64 });
+        let avg = |f: &dyn Fn(&Match) -> f64| ms.iter().map(f).sum::<f64>() / n;
+        let mid = |f: &dyn Fn(&Match) -> u32| { let mut v: Vec<u32> = ms.iter().map(f).collect(); v.sort_unstable(); v[v.len() / 2] };
+        let corr: Vec<f64> = ms.iter().filter_map(|m| pearson(&m.heat, &m.alive)).collect();
+        println!("{name:34} {wins} | {top} | {lived}");
+        println!("{:34} civs {:.0}, extinct {:.1} by weapons and {:.1} by hunger, shots {:.0}, messages {:.0}, first found/shot turn {}/{}", "", avg(&|m| m.styles.len() as f64), avg(&|m| m.killed as f64), avg(&|m| m.starved as f64), avg(&|m| m.shots as f64), avg(&|m| m.messages as f64), mid(&|m| m.first_found), mid(&|m| m.first_shot));
+        println!("{:34} leader at 1/3 wins {:.0}%, at 4/5 {:.0}%; tiny winners {:.0}%; winner's worlds {}; loud/survive {:+.2}; early endings {:.0}%; {:.1}s", "", 100.0 * avg(&|m| m.lead[0] as u8 as f64), 100.0 * avg(&|m| m.lead[1] as u8 as f64),
+            100.0 * avg(&|m| (m.end_development <= 3) as u8 as f64), mid(&|m| m.end_worlds as u32), corr.iter().sum::<f64>() / corr.len().max(1) as f64, 100.0 * avg(&|m| (m.out.ending != Ending::FinalTurn) as u8 as f64), start.elapsed().as_secs_f64());
+    }
+}
+
+fn pearson(x: &[f64], alive: &[bool]) -> Option<f64> {
+    let y: Vec<f64> = alive.iter().map(|a| *a as u8 as f64).collect();
+    let n = x.len() as f64;
+    let (mx, my) = (x.iter().sum::<f64>() / n, y.iter().sum::<f64>() / n);
+    let (mut sxy, mut sx, mut sy) = (0.0, 0.0, 0.0);
+    for (a, b) in x.iter().zip(&y) { sxy += (a - mx) * (b - my); sx += (a - mx).powi(2); sy += (b - my).powi(2) }
+    (sx > 0.0 && sy > 0.0).then(|| sxy / (sx * sy).sqrt())
+}

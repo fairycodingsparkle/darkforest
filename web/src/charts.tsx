@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react'
-import type { Estimate, Reading } from './logic'
+import type { Reading } from './logic'
 
-const W = 320, L = 28, R = 58, T = 10, B = 22
+const W = 320, L = 28, T = 10, B = 22
 
 function ticks(lo: number, hi: number, n = 4) {
   const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw)!
@@ -29,34 +29,30 @@ function useNearest(xs: number[], px: (x: number) => number) {
   }
 }
 
-/** Every reading of one star, with its noise, against what a colony or capital would add. */
-export function SignalChart({ data, est }: { data: Reading[]; est: Estimate | null }) {
-  const H = 150, xs = data.map(d => d.emitted)
-  const x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 4)
-  const lo = Math.min(-2, ...data.map(d => d.signal - d.sd)), hi = Math.max(8, ...data.map(d => d.signal + d.sd))
-  const px = (x: number) => L + ((x - x0) / (x1 - x0)) * (W - L - R), py = (y: number) => T + ((hi - y) / (hi - lo)) * (H - T - B)
+/** What one agent's telescopes made of a star, turn by turn: average heat with its error. */
+export function HeatChart({ data }: { data: Reading[] }) {
+  const H = 150, xs = data.map(d => d.turn), x0 = xs[0], x1 = Math.max(xs.at(-1)!, x0 + 4)
+  const lo = Math.max(-10, Math.min(0, ...data.map(d => d.heat - d.error))), hi = Math.min(60, Math.max(8, ...data.map(d => d.heat + d.error)))
+  const px = (x: number) => L + ((x - x0) / (x1 - x0)) * (W - L - 12), py = (y: number) => T + ((hi - Math.max(lo, Math.min(hi, y))) / (hi - lo)) * (H - T - B)
   const { i, on } = useNearest(xs, px)
-  const d = i == null ? null : data[i]
+  const d = data[i ?? data.length - 1]
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Signal readings by the turn the light left the star. ${est ? `Average ${est.mean.toFixed(1)}, give or take ${est.se.toFixed(1)}.` : ''}`} {...on}>
-        {ticks(lo, hi).map(v => <g key={v} className="grid"><line x1={L} x2={W - R} y1={py(v)} y2={py(v)} /><text x={L - 5} y={py(v) + 3} textAnchor="end">{v}</text></g>)}
-        <text className="axis" x={L} y={H - 5}>turn {x0}</text><text className="axis" x={W - R} y={H - 5} textAnchor="end">turn {x1}</text>
-        {est && <><rect className="band" x={px(Math.max(1, x0))} width={Math.max(0, W - R - px(Math.max(1, x0)))} y={py(est.mean + est.se)} height={py(est.mean - est.se) - py(est.mean + est.se)} />
-          <line className="mean" x1={px(Math.max(1, x0))} x2={W - R} y1={py(est.mean)} y2={py(est.mean)} /><text className="tag" x={W - R + 5} y={py(est.mean) + 3}>avg {est.mean.toFixed(1)}</text></>}
-        {d && <line className="cross" x1={px(d.emitted)} x2={px(d.emitted)} y1={T} y2={H - B} />}
-        {data.map((r, k) => <g key={r.seen} className={`reading${r.emitted < 1 ? ' old' : ''}${k === i ? ' on' : ''}`}><line x1={px(r.emitted)} x2={px(r.emitted)} y1={py(r.signal - r.sd)} y2={py(r.signal + r.sd)} /><circle cx={px(r.emitted)} cy={py(r.signal)} r={k === i ? 4.5 : 3.5} /></g>)}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Average heat by turn. Latest ${d.heat}, error ${d.error}.`} {...on}>
+        {ticks(lo, hi).map(v => <g key={v} className="grid"><line x1={L} x2={W - 12} y1={py(v)} y2={py(v)} /><text x={L - 5} y={py(v) + 3} textAnchor="end">{v}</text></g>)}
+        <text className="axis" x={L} y={H - 5}>turn {x0}</text><text className="axis" x={W - 12} y={H - 5} textAnchor="end">turn {x1}</text>
+        <polygon className="band" points={[...data.map(r => `${px(r.turn)},${py(r.heat + r.error)}`), ...[...data].reverse().map(r => `${px(r.turn)},${py(r.heat - r.error)}`)].join(' ')} />
+        <polyline className="line mean" points={data.map(r => `${px(r.turn)},${py(r.heat)}`).join(' ')} />
+        <line className="cross" x1={px(d.turn)} x2={px(d.turn)} y1={T} y2={H - B} />
       </svg>
-      <figcaption aria-live="polite">{d ? <><b>{d.signal.toFixed(1)}</b> ± {d.sd.toFixed(1)}, left the star on turn {d.emitted}, seen on turn {d.seen}{d.emitted < 1 && ' (before the game: noise only)'}</>
-        : 'Dots are single readings with their noise. A colony adds about 2 and a capital 4 or more.'}</figcaption>
-      <details><summary>Readings as a table</summary><table><thead><tr><th>Emitted</th><th>Seen</th><th>Signal</th><th>Noise</th></tr></thead>
-        <tbody>{data.map(r => <tr key={r.seen}><td>{r.emitted}</td><td>{r.seen}</td><td>{r.signal.toFixed(1)}</td><td>± {r.sd.toFixed(1)}</td></tr>)}</tbody></table></details>
+      <figcaption aria-live="polite"><b>{d.heat.toFixed(1)}</b> ± {d.error.toFixed(1)} heat on turn {d.turn}. A small world gives off about 3, a large one 17.</figcaption>
+      <details><summary>As a table</summary><table><thead><tr><th>Turn</th><th>Heat</th><th>Error</th></tr></thead><tbody>{data.map(r => <tr key={r.turn}><td>{r.turn}</td><td>{r.heat.toFixed(1)}</td><td>± {r.error.toFixed(1)}</td></tr>)}</tbody></table></details>
     </figure>
   )
 }
 
 export interface Series { name: string; color: string; values: number[] }
-/** Score by turn. Colors match the civilization cards beside it, which act as the legend. */
+/** Legacy by turn. Colors match the agent cards beside it, which act as the legend. */
 export function ScoreChart({ series, turn, onTurn }: { series: Series[]; turn: number; onTurn: (t: number) => void }) {
   const H = 170, n = series[0].values.length, xs = [...Array(n).keys()], hi = Math.max(10, ...series.flatMap(s => s.values))
   const px = (x: number) => L + (x / Math.max(1, n - 1)) * (W - L - 12), py = (y: number) => T + ((hi - y) / hi) * (H - T - B)
@@ -64,7 +60,7 @@ export function ScoreChart({ series, turn, onTurn }: { series: Series[]; turn: n
   const at = i ?? turn
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Score by turn for each civilization" {...on} onClick={() => i != null && onTurn(i)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Legacy by turn for each agent" {...on} onClick={() => i != null && onTurn(i)}>
         {ticks(0, hi).map(v => <g key={v} className="grid"><line x1={L} x2={W - 12} y1={py(v)} y2={py(v)} /><text x={L - 5} y={py(v) + 3} textAnchor="end">{v}</text></g>)}
         <text className="axis" x={L} y={H - 5}>setup</text><text className="axis" x={W - 12} y={H - 5} textAnchor="end">turn {n - 1}</text>
         <line className="cross" x1={px(at)} x2={px(at)} y1={T} y2={H - B} />

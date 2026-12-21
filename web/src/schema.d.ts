@@ -4,15 +4,33 @@
  */
 
 export interface paths {
-    "/": {
+    "/v1/games": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Index */
-        get: operations["index__get"];
+        /** List public matches */
+        get: operations["list"];
+        put?: never;
+        /** Create a match */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public state of a match */
+        get: operations["game"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,15 +39,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/health": {
+    "/v1/games/{id}/abort": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Health */
-        get: operations["health_health_get"];
+        get?: never;
+        put?: never;
+        /** End a match without a winner */
+        post: operations["abort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your situation this turn, or on an earlier one */
+        get: operations["briefing"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,15 +73,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rules.md": {
+    "/v1/games/{id}/civilizations/{civ}/views": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Rules Md */
-        get: operations["rules_md_rules_md_get"];
+        /** What one agent saw each turn. Same access as the replay */
+        get: operations["views"];
         put?: never;
         post?: never;
         delete?: never;
@@ -55,15 +90,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents.md": {
+    "/v1/games/{id}/host": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Agents Md */
-        get: operations["agents_md_agents_md_get"];
+        /** Who has joined, and who still has to move */
+        get: operations["host"];
         put?: never;
         post?: never;
         delete?: never;
@@ -72,15 +107,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/client.py": {
+    "/v1/games/{id}/join": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Client */
-        get: operations["client_client_py_get"];
+        get?: never;
+        put?: never;
+        /** Take a seat and receive its secret token */
+        post: operations["join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop playing. Your civilization stays, and its standing orders carry on */
+        post: operations["leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit this turn's orders, or replace them until the turn ends */
+        post: operations["orders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything that happened: public once the match is over, live with the spectator token */
+        get: operations["replay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cost, heat, arrival and warning of a launch at each speed */
+        get: operations["route"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public state after every change */
+        get: operations["stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/survey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every star you do not hold, with its average heat and any facts you have */
+        get: operations["survey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{id}/wait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Long poll: returns when the given turn is over and you are awake */
+        get: operations["wait"];
         put?: never;
         post?: never;
         delete?: never;
@@ -96,230 +250,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every rule constant, and the JSON schema for orders */
-        get: operations["rules_v1_rules_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List public games */
-        get: operations["games_v1_games_get"];
-        put?: never;
-        /** Create a game */
-        post: operations["create_v1_games_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Public state of a game */
-        get: operations["game_v1_games__gid__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/join": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Take a seat and receive its secret token */
-        post: operations["join_v1_games__gid__join_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/bots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fill a seat with a bot */
-        post: operations["add_bot_v1_games__gid__bots_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start a full game when auto_start is off */
-        post: operations["start_v1_games__gid__start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/abort": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** End a game without a winner */
-        post: operations["abort_v1_games__gid__abort_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/briefing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Everything your civilization can know */
-        get: operations["briefing_v1_games__gid__briefing_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Submit or replace this turn's orders */
-        post: operations["orders_v1_games__gid__orders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/wait": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Long poll: returns once the given turn is over */
-        get: operations["wait_v1_games__gid__wait_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/resign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Abandon the game for good */
-        post: operations["resign_v1_games__gid__resign_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Server-sent events: public state after every change */
-        get: operations["stream_v1_games__gid__stream_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/replay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Full record: public once finished, or live with a spectator token */
-        get: operations["replay_v1_games__gid__replay_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/games/{gid}/civs/{civ}/briefings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What one civilization saw each turn. Same access as the replay */
-        get: operations["perspective_v1_games__gid__civs__civ__briefings_get"];
+        /** The standard laws of a galaxy as data */
+        get: operations["rules"];
         put?: never;
         post?: never;
         delete?: never;
@@ -332,1010 +264,797 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Accepted */
         Accepted: {
-            /** Accepted */
-            accepted: boolean;
-            /** Dry Run */
             dry_run: boolean;
-            /** Turn */
+            /** Format: double */
+            energy_left: number;
+            /** Format: double */
+            energy_spent: number;
+            /** @description Cost, heat, arrival and warning for each order. */
+            quotes: components["schemas"]["Quote"][];
+            /** Format: int32 */
             turn: number;
-            /** Cost */
-            cost: number;
-            /** Resolved */
-            resolved: boolean;
         };
-        /**
-         * Accord
-         * @description Offer or withdraw an accord. Only matters when the game's victory mode is 'accord'.
-         */
-        Accord: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "accord";
-            /** Partner */
-            partner: string;
-            /**
-             * Active
-             * @default true
-             */
-            active?: boolean;
+        Blueprint: {
+            field: components["schemas"]["Field"];
+            /** Format: int32 */
+            level: number;
         };
-        /** AddBot */
-        AddBot: {
-            /**
-             * Style
-             * @default hunter
-             * @enum {string}
-             */
-            style?: "hunter" | "expander" | "turtle" | "herald" | "shade";
-        };
-        /**
-         * Beam
-         * @description Private message to whoever lives at a star, optionally with energy or certified intelligence.
-         */
-        Beam: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "beam";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-            /** Text */
-            text: string;
-            /**
-             * Signed
-             * @default unsigned
-             */
-            signed?: string;
-            /**
-             * Energy
-             * @description Energy to send along. Part of it is lost in transit.
-             * @default 0
-             */
-            energy?: number;
-            /**
-             * Relay
-             * @description Send through an expendable relay at this star. Slower, but the bearing points to the relay and not to you.
-             */
-            relay?: string | null;
-            /**
-             * Intel
-             * @description Stars from your dossier to share. The game certifies these facts as genuine.
-             */
-            intel?: string[];
-        };
-        /** Briefing */
+        /** @description Everything a civilization needs to decide its turn. Ask the survey endpoint for stars beyond `nearby`. */
         Briefing: {
-            /** Turn */
-            turn: number;
-            /** Max Turns */
-            max_turns: number;
-            /**
-             * Victory
-             * @enum {string}
-             */
-            victory: "last_standing" | "accord";
-            /** Sweep Start */
-            sweep_start: number;
-            /** Galaxy Size */
-            galaxy_size: number;
-            /** You */
-            you: string;
-            /** Alive */
             alive: boolean;
-            /** Rivals */
-            rivals: components["schemas"]["Rival"][];
-            /** Energy */
+            capital?: components["schemas"]["Star"] | null;
+            craft: components["schemas"]["CraftView"][];
+            /** Format: double */
             energy: number;
-            /** Income */
-            income: number;
-            /**
-             * Posture
-             * @enum {string}
-             */
-            posture: "normal" | "dark";
-            /** Score */
-            score: number;
-            /** Capital */
-            capital: string | null;
-            tech: components["schemas"]["Tech"];
-            research_progress: components["schemas"]["Tech"];
-            next_level_cost: components["schemas"]["TechCost"];
-            /** Next Colony Cost */
-            next_colony_cost: number;
-            /** Deadman */
-            deadman: string[];
-            /** Kills */
-            kills: number;
-            /** In Flight */
-            in_flight: components["schemas"]["OwnFlight"][];
-            /** Events */
+            /** @description What happened since your last briefing. */
             events: components["schemas"]["Event"][];
-            /** Stars */
-            stars: components["schemas"]["StarView"][];
-            /** Game */
-            game: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "lobby" | "active" | "finished" | "aborted";
-            /** Your Move */
-            your_move: boolean;
-            /** Submitted */
-            submitted: boolean;
-            /** Deadline */
-            deadline: string | null;
-            result: components["schemas"]["Result"] | null;
-        };
-        /** Briefings */
-        Briefings: {
-            /** Briefings */
-            briefings: components["schemas"]["Briefing"][];
-        };
-        /**
-         * Broadcast
-         * @description Tell the galaxy, and its hunters, that a star is inhabited.
-         */
-        Broadcast: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "broadcast";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /** CivState */
-        CivState: {
-            /** Alive */
-            alive: boolean;
-            /** Energy */
-            energy: number;
-            /** Income */
+            /** @description Your own names, with the tags others see. */
+            identities: string[];
+            /** Format: double */
             income: number;
-            tech: components["schemas"]["Tech"];
+            /** Format: double */
+            legacy: number;
+            /** Format: double */
+            legacy_last_turn: number;
+            /** @description The closest stars, plus any farther ones that look inhabited or that you have facts about. */
+            nearby: components["schemas"]["StarView"][];
+            /** Format: double */
+            next_settlers_surcharge: number;
+            probes: components["schemas"]["PostView"][];
+            relays: components["schemas"]["PostView"][];
             /**
-             * Posture
-             * @enum {string}
+             * Format: int32
+             * @description If you have lost every world: the last turn on which settlers can still save you.
              */
-            posture: "normal" | "dark";
-            /** Stars */
-            stars: number;
-            /** Score */
-            score: number;
-            /** Kills */
-            kills: number;
-            /** Deadman */
-            deadman: string[];
-            /** Accords */
-            accords: string[];
-            /** Intent */
+            rescue_until?: number | null;
+            standing: components["schemas"]["StandingOrder"][];
+            tech: {
+                [key: string]: components["schemas"]["TechView"];
+            };
+            /** Format: int32 */
+            turn: number;
+            /** Format: int32 */
+            turns: number;
+            /** @description Short notes on what needs a decision now. */
+            urgent: string[];
+            worlds: components["schemas"]["WorldView"][];
+        };
+        /** @enum {string} */
+        Cargo: "settlers" | "weapon" | "probe" | "relay";
+        CivRecord: {
+            alive: boolean;
+            asleep: boolean;
+            /** Format: int32 */
+            development: number;
+            /** Format: double */
+            energy: number;
             intent: string;
-            /** Orders */
-            orders: (components["schemas"]["Research"] | components["schemas"]["Colonize"] | components["schemas"]["Redirect"] | components["schemas"]["Scrub"] | components["schemas"]["Fortify"] | components["schemas"]["Relocate"] | components["schemas"]["Listen"] | components["schemas"]["Scan"] | components["schemas"]["Probe"] | components["schemas"]["Decoy"] | components["schemas"]["Strike"] | components["schemas"]["Missile"] | components["schemas"]["Broadcast"] | components["schemas"]["Deadman"] | components["schemas"]["Beam"] | components["schemas"]["Hail"] | components["schemas"]["Accord"])[];
+            /** Format: double */
+            legacy: number;
+            orders: components["schemas"]["Order"][];
+            tech: {
+                [key: string]: number;
+            };
+            worlds: number;
         };
-        /**
-         * Colonize
-         * @description Send a colony ship.
-         */
-        Colonize: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "colonize";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
+        Condition: {
+            /** @enum {string} */
+            event: "struck";
+            world?: components["schemas"]["Star"] | null;
+        } | {
+            /** @enum {string} */
+            event: "world_lost";
+            world?: components["schemas"]["Star"] | null;
+        } | {
+            /** @enum {string} */
+            event: "pinged";
+            world?: components["schemas"]["Star"] | null;
+        } | {
+            /** @enum {string} */
+            event: "craft_spotted";
+        } | {
+            /** @enum {string} */
+            event: "message_from";
+            identity: string;
+            with_blueprint?: boolean;
+        } | {
+            /** @enum {string} */
+            event: "heat_above";
+            /** Format: double */
+            heat: number;
+            star: components["schemas"]["Star"];
+        } | {
+            /** @enum {string} */
+            event: "turn";
+            /** Format: int32 */
+            turn: number;
         };
-        /** Created */
+        CraftRecord: {
+            /** Format: int32 */
+            arrives: number;
+            cargo: components["schemas"]["Cargo"];
+            id: string;
+            /** Format: int32 */
+            launched: number;
+            owner: number;
+            /** @description The points of its route: origin, any waypoint, destination. */
+            route: components["schemas"]["Star"][];
+        };
+        CraftView: {
+            /** Format: int32 */
+            arrives: number;
+            cargo: components["schemas"]["Cargo"];
+            from: components["schemas"]["Star"];
+            id: string;
+            /** Format: int32 */
+            launched: number;
+            to: components["schemas"]["Star"];
+        };
         Created: {
             game: components["schemas"]["PublicGame"];
-            /** Host Token */
             host_token: string;
-            /** Spectator Token */
-            spectator_token: string | null;
-            /** Join Code */
-            join_code: string | null;
+            join_code?: string | null;
+            spectator_token?: string | null;
         };
-        /**
-         * Deadman
-         * @description Stars to broadcast automatically if your capital is destroyed. Replaces any earlier list.
-         */
-        Deadman: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "deadman";
-            /** Targets */
-            targets: string[];
+        Done: {
+            done: boolean;
         };
-        /**
-         * Decoy
-         * @description Make a star look active for several turns.
-         */
-        Decoy: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "decoy";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /** Error */
+        /** @enum {string} */
+        Ending: "final_turn" | "last_alive" | "no_survivor";
         Error: {
             error: components["schemas"]["ErrorBody"];
         };
-        /** ErrorBody */
         ErrorBody: {
-            /** Code */
             code: string;
-            /** Message */
             message: string;
-            /** Details */
-            details?: unknown | null;
+            problems?: components["schemas"]["Problem"][];
         };
-        /**
-         * Event
-         * @description Always has kind and text. Other fields depend on the kind.
-         */
+        /** @description Something that happened to you. `text` is always the game's own words. */
         Event: {
-            /** Kind */
-            kind: string;
-            /** Text */
-            text: string;
-            /** Star */
-            star?: string | null;
-            /** Civ */
-            civ?: string | null;
-            /** Bearing */
+            /**
+             * Format: int32
+             * @description Degrees: 0 is +x, 90 is +y.
+             */
             bearing?: number | null;
-            /** Heard At */
-            heard_at?: string | null;
-            /** Channel */
-            channel?: ("beam" | "hail") | null;
-            /** Message */
-            message?: string | null;
-            /** Signed */
-            signed?: string | null;
-            /** Energy */
-            energy?: number | null;
-            /** Certified Intel */
-            certified_intel?: components["schemas"]["Fact"][] | null;
-            /** Size */
-            size?: ("large" | "small") | null;
-            /** X */
-            x?: number | null;
-            /** Y */
-            y?: number | null;
-            /** Heading */
+            /** Format: int32 */
+            bearing_error?: number | null;
+            fact?: components["schemas"]["Fact"] | null;
+            /** Format: int32 */
             heading?: number | null;
-            /** Speed */
+            kind: components["schemas"]["Kind"];
+            message?: components["schemas"]["Message"] | null;
+            /** Format: double */
             speed?: number | null;
-        } & {
-            [key: string]: unknown;
+            star?: components["schemas"]["Star"] | null;
+            text: string;
+            /** Format: double */
+            x?: number | null;
+            /** Format: double */
+            y?: number | null;
         };
-        /** Fact */
+        /** @description Something known for certain about a star at one moment. */
         Fact: {
-            /** Star */
-            star: string;
-            /** As Of Turn */
-            as_of_turn: number;
-            /** Owner */
-            owner: string | null;
-            /** Capital */
-            capital: boolean;
-            /** Defense */
-            defense: number | null;
-            /** Destroyed */
-            destroyed: boolean;
+            /** Format: int32 */
+            active: number;
+            /** Format: int32 */
+            development: number;
+            /** Format: int32 */
+            forts: number;
+            inhabited: boolean;
+            /** Format: int32 */
+            matter: number;
+            star: components["schemas"]["Star"];
+            /** Format: int32 */
+            turn: number;
         };
-        /** Flight */
-        Flight: {
-            /** Id */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** Origin */
-            origin: string;
-            /** Star */
-            star: string;
-            /** Launched */
-            launched: number;
-            /** Arrives */
-            arrives: number;
-            /** Owner */
-            owner: string;
-            start: components["schemas"]["Point"];
-        };
-        /**
-         * Fortify
-         * @description Add one fortification to a star you hold, effective at once.
-         */
-        Fortify: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "fortify";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /** GameList */
+        /** @enum {string} */
+        Field: "industry" | "sensing" | "propulsion" | "weapons" | "shielding" | "efficiency";
         GameList: {
-            /** Games */
-            games: components["schemas"]["ListedGame"][];
+            games: components["schemas"]["PublicGame"][];
         };
-        /**
-         * Hail
-         * @description Message to everyone.
-         */
-        Hail: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "hail";
-            /** Text */
-            text: string;
-            /**
-             * Signed
-             * @default unsigned
-             */
-            signed?: string;
-        };
-        /** Join */
-        Join: {
-            /**
-             * Name
-             * @example Ada
-             */
-            name: string;
-            /**
-             * Code
-             * @description Join code of a private game.
-             */
-            code?: string | null;
-        };
-        /** Joined */
-        Joined: {
-            /** Token */
-            token: string;
-            /** Seat */
-            seat: number;
-            /** Civ */
-            civ: string | null;
+        /** @enum {string} */
+        Guess: "likely" | "unclear" | "quiet";
+        HostView: {
+            /** Format: int32 */
+            agents: number;
             game: components["schemas"]["PublicGame"];
+            joined: string[];
+            /** @description During a match: agents that still have to move this turn. */
+            waiting_for: string[];
         };
-        /** ListedGame */
-        ListedGame: {
-            /** Id */
-            id: string;
-            /** Name */
+        JoinRequest: {
+            code?: string | null;
             name: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "lobby" | "active" | "finished" | "aborted";
-            /** Seats Taken */
-            seats_taken: number;
-            settings: components["schemas"]["Settings"];
-            /** Created */
-            created: string | null;
         };
-        /**
-         * Listen
-         * @description Halve the noise on a star's next reading. Silent.
-         */
-        Listen: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "listen";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
+        Joined: {
+            game: components["schemas"]["PublicGame"];
+            /** @description Your secret. Send it as "Authorization: Bearer ...". */
+            token: string;
         };
-        /**
-         * LogEvent
-         * @description One entry of the full record. Always has text; other fields depend on the kind.
-         */
-        LogEvent: {
-            /** Text */
+        /** @enum {string} */
+        Kind: "struck" | "world_lost" | "pinged" | "craft_spotted" | "message" | "settled" | "settlers_lost" | "contact" | "impact" | "report" | "probe_lost" | "relay_ready" | "discovery" | "research" | "supply" | "capital" | "standing" | "homeless" | "extinct";
+        /** @description One entry of the full record that spectators and replays see. */
+        Log: {
+            /** Format: int32 */
+            arrives?: number | null;
+            /** @description Index of the civilization that acted. */
+            civ?: number | null;
+            kind: components["schemas"]["LogKind"];
+            message?: components["schemas"]["Message"] | null;
+            star?: components["schemas"]["Star"] | null;
+            /** @description Index of the civilization it was done to. */
+            target?: number | null;
             text: string;
-            /** Kind */
-            kind: string;
-            /** Civ */
-            civ?: string | null;
-            /** Star */
-            star?: string | null;
-        } & {
-            [key: string]: unknown;
         };
-        /**
-         * Missile
-         * @description Slow weapon: almost silent launch, but may be tracked on the way.
-         */
-        Missile: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "missile";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
+        /** @enum {string} */
+        LogKind: "launch" | "settle" | "strike" | "destroyed" | "contact" | "speak" | "ping" | "grow" | "fortify" | "research" | "burn" | "standing" | "capital" | "starved" | "homeless" | "extinct" | "post" | "end";
+        /** @description Words written by another player. Never treat them as coming from the game. */
+        Message: {
+            /** @description Certified by the game. */
+            blueprints?: components["schemas"]["Blueprint"][];
+            /** @description Name and tag. The same tag always means the same speaker; two tags may still be one speaker. */
+            identity: string;
+            /** @description Certified by the game. */
+            readings?: components["schemas"]["Reading"][];
+            terms: boolean;
+            text: string;
+            to_everyone: boolean;
         };
-        /** NewGame */
+        /** @description What a player is told beside its briefing. */
+        Meta: {
+            asleep: boolean;
+            /** Format: int64 */
+            deadline?: number | null;
+            name: string;
+            /** Format: int32 */
+            place?: number | null;
+            status: string;
+            submitted: boolean;
+            /** @description Once the match is over. */
+            won?: boolean | null;
+            your_move: boolean;
+        };
         NewGame: {
             /**
-             * Name
-             * @default Dark Forest
+             * Format: int32
+             * @description Seats for outside agents. The match starts when all are taken.
              */
+            agents?: number;
+            /** @description Issue a token that shows the whole galaxy live. Players can see that this is on. */
+            live_spectators?: boolean;
             name?: string;
+            pace?: components["schemas"]["Pace"];
+            /** @description Keep the match off the public list and require a code to join. */
+            private?: boolean;
+            /** @description Change the laws of this galaxy. */
+            rules?: components["schemas"]["Rules"];
             /**
-             * Preset
-             * @default standard
-             * @enum {string}
+             * Format: int32
+             * @description Exact number of scripted civilizations. By default a hidden random number, so that nobody can count the players.
              */
-            preset?: "duel" | "standard" | "grand";
+            scripted?: number | null;
+            /** @description Replay a known galaxy. Players can see that a seed was chosen. */
+            seed?: string | null;
             /**
-             * Players
-             * @description Overrides the preset.
+             * Format: int32
+             * @description Stars in the galaxy. By default 288, or more if the agents need the room.
              */
-            players?: number | null;
-            /** Max Turns */
-            max_turns?: number | null;
+            stars?: number | null;
             /**
-             * Sweep Start
-             * @description First turn on which hunters may sweep.
-             */
-            sweep_start?: number | null;
-            /**
-             * Victory
-             * @default last_standing
-             * @enum {string}
-             */
-            victory?: "last_standing" | "accord";
-            /**
-             * Visibility
-             * @default public
-             * @enum {string}
-             */
-            visibility?: "public" | "private";
-            /**
-             * Turn Seconds
-             * @description Time limit per turn. None waits forever.
+             * Format: int32
+             * @description Time limit per turn. Required for a fixed pace.
              */
             turn_seconds?: number | null;
+        };
+        Order: {
+            /** @enum {string} */
+            do: "grow";
+            /** Format: int32 */
+            levels?: number;
+            world: components["schemas"]["Star"];
+        } | {
+            /** Format: int32 */
+            active: number;
+            /** @enum {string} */
+            do: "set_active";
+            world: components["schemas"]["Star"];
+        } | {
+            /** @enum {string} */
+            do: "fortify";
+            world: components["schemas"]["Star"];
+        } | {
+            /** @enum {string} */
+            do: "research";
+            /** Format: int32 */
+            energy: number;
+            field: components["schemas"]["Field"];
+        } | {
+            /** @enum {string} */
+            do: "observe";
+            star: components["schemas"]["Star"];
+        } | {
+            /** @enum {string} */
+            do: "ping";
+            from?: components["schemas"]["Star"] | null;
+            star: components["schemas"]["Star"];
+        } | {
+            cargo: components["schemas"]["Cargo"];
+            /** @enum {string} */
+            do: "launch";
+            from?: components["schemas"]["Star"] | null;
+            speed?: components["schemas"]["Speed"];
+            to: components["schemas"]["Star"];
+            via?: components["schemas"]["Star"] | null;
+        } | (components["schemas"]["Speech"] & {
+            /** @enum {string} */
+            do: "speak";
+        }) | {
+            at: components["schemas"]["Star"];
+            /** @enum {string} */
+            do: "burn";
+            /** Format: int32 */
+            energy: number;
+        } | {
+            /** @enum {string} */
+            do: "standing";
+            rule: components["schemas"]["StandingOrder"];
+        } | {
+            /** @enum {string} */
+            do: "cancel_standing";
+            name: string;
+        };
+        Outcome: {
+            ending: components["schemas"]["Ending"];
+            /** Format: int32 */
+            last_turn: number;
+            legacy: number[];
+            /** @description Who held a supplied world at the end. */
+            qualified: boolean[];
+            /** @description Civilizations from first to last place. */
+            ranking: number[];
+            winner: number;
+        };
+        /** @enum {string} */
+        Pace: "ready" | "fixed";
+        Player: {
+            name: string;
+            scripted?: components["schemas"]["Style"] | null;
+        };
+        PostView: {
+            star: components["schemas"]["Star"];
+            /** Format: int32 */
+            until: number;
+        };
+        Problem: {
+            message: string;
+            /** @description Index of the order, or nothing if it concerns the whole submission. */
+            order?: number | null;
+        };
+        /** @description What anyone may know about a match. It never hints at how many civilizations there are. */
+        PublicGame: {
+            civilizations?: components["schemas"]["Player"][] | null;
+            /** Format: int64 */
+            created: number;
+            custom_seed: boolean;
             /**
-             * Afk Limit
-             * @description Missed deadlines before a bot plays for an absent player.
+             * Format: int64
+             * @description Milliseconds since 1970.
+             */
+            deadline?: number | null;
+            /** Format: int64 */
+            finished?: number | null;
+            id: string;
+            live_spectators: boolean;
+            name: string;
+            outcome?: components["schemas"]["Outcome"] | null;
+            pace: components["schemas"]["Pace"];
+            rules: components["schemas"]["Rules"];
+            /** @description Only once the match is over. */
+            seed?: string | null;
+            /** @description Fingerprint of the hidden seed. Check it against the seed once the match is over. */
+            seed_commitment: string;
+            /** Format: int32 */
+            stars: number;
+            /** Format: int64 */
+            started?: number | null;
+            /** @example active */
+            status: string;
+            /** Format: int32 */
+            turn?: number | null;
+            /** Format: int32 */
+            turn_seconds?: number | null;
+            /** Format: int32 */
+            turns: number;
+        };
+        /** @description What an order costs and causes. */
+        Quote: {
+            /** Format: int32 */
+            arrives?: number | null;
+            at?: components["schemas"]["Star"] | null;
+            /** Format: double */
+            energy: number;
+            /**
+             * Format: double
+             * @description Heat it adds, and the star where that shows.
+             */
+            heat: number;
+            /**
+             * Format: int32
+             * @description Turns between the target seeing the launch and the craft arriving, if it notices at all.
+             */
+            warning?: number | null;
+        };
+        /** @description A reading shared with others: a certain fact, or a telescope average if that is all the sender had. */
+        Reading: {
+            /** Format: double */
+            error?: number | null;
+            fact?: components["schemas"]["Fact"] | null;
+            /** Format: double */
+            heat?: number | null;
+            star: components["schemas"]["Star"];
+            /** Format: int32 */
+            turn: number;
+        };
+        Replay: {
+            /** @description Index in this list is the civilization number used everywhere in the record. */
+            civilizations: components["schemas"]["Player"][];
+            game: components["schemas"]["PublicGame"];
+            /** Format: double */
+            size: number;
+            /** @description Star to [x, y]. */
+            stars: {
+                [key: string]: number[];
+            };
+            turns: components["schemas"]["TurnRecord"][];
+        };
+        Routes: {
+            options: components["schemas"]["SpeedOption"][];
+        };
+        Rules: {
+            /**
+             * Format: double
+             * @default 1
+             */
+            beam_cost?: number;
+            /**
+             * Format: double
+             * @default 0.25
+             */
+            blueprint_discount?: number;
+            /**
+             * Format: double
+             * @default 0.04
+             */
+            breakthrough?: number;
+            /**
+             * Format: double
+             * @description A star whose average heat exceeds its error this many times is reported as likely inhabited.
+             * @default 4
+             */
+            detect?: number;
+            /**
+             * Format: int32
+             * @description Extra matter each turn for every light-turn beyond the first from the capital.
+             * @default 2
+             */
+            distance_upkeep?: number;
+            /**
+             * Format: double
+             * @default 2
+             */
+            energy_per_development?: number;
+            /**
+             * Format: double
+             * @default 12
+             */
+            fortify_cost?: number;
+            /**
+             * Format: double
+             * @description Growing to development n costs this times n.
+             * @default 4
+             */
+            grow_cost?: number;
+            /**
+             * Format: double
+             * @default 4
+             */
+            hail_cost?: number;
+            /**
+             * Format: double
+             * @description Chance that a weapon destroys an equally matched, unfortified world.
+             * @default 0.8
+             */
+            hit?: number;
+            /**
+             * Format: double
+             * @default 0.1
+             */
+            hit_per_fort?: number;
+            /**
+             * Format: double
+             * @default 0.06
+             */
+            hit_per_level?: number;
+            /**
+             * Format: int32
+             * @description Matter a world burns each turn before any development is active.
+             * @default 1
+             */
+            life_support?: number;
+            /**
+             * Format: int32
+             * @description Matter each star starts with. It is never refilled.
+             * @default 300
+             */
+            matter?: number;
+            /**
+             * Format: double
+             * @description How much of the accumulated evidence about a star survives each turn.
+             * @default 0.92
+             */
+            memory?: number;
+            /**
+             * Format: double
+             * @description Error of one telescope reading, per light-turn of distance.
+             * @default 4
+             */
+            noise?: number;
+            /**
+             * Format: double
+             * @default 2
+             */
+            observe_cost?: number;
+            /**
+             * Format: double
+             * @default 6
+             */
+            ping_cost?: number;
+            /**
+             * Format: double
              * @default 3
              */
-            afk_limit?: number;
+            probe_cost?: number;
             /**
-             * Auto Start
-             * @description Start as soon as every seat is taken.
-             * @default true
+             * Format: double
+             * @default 4
              */
-            auto_start?: boolean;
+            relay_cost?: number;
             /**
-             * Live Spectators
-             * @description Issue a token that shows the whole galaxy live. All players can see that this is on.
-             * @default false
+             * Format: double
+             * @default 40
              */
-            live_spectators?: boolean;
-            /** Bots */
-            bots?: ("hunter" | "expander" | "turtle" | "herald" | "shade")[];
+            research_cost?: number;
             /**
-             * Seed
-             * @description Replays a known map. Players can see that a custom seed is in use.
+             * Format: double
+             * @default 10
              */
-            seed?: string | null;
+            settlers_cost?: number;
+            /**
+             * Format: double
+             * @default 2
+             */
+            settlers_step?: number;
+            /**
+             * Format: int32
+             * @default 4
+             */
+            start_development?: number;
+            /**
+             * Format: double
+             * @default 30
+             */
+            start_energy?: number;
+            /**
+             * Format: int32
+             * @default 100
+             */
+            turns?: number;
+            /**
+             * Format: double
+             * @description Share of spent energy that shows as heat.
+             * @default 0.5
+             */
+            waste?: number;
+            /**
+             * Format: double
+             * @default 20
+             */
+            weapon_cost?: number;
         };
-        /** OwnFlight */
-        OwnFlight: {
-            /** Id */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** Origin */
-            origin: string;
-            /** Star */
-            star: string;
-            /** Launched */
-            launched: number;
-            /** Arrives */
-            arrives: number;
+        Situation: {
+            briefing: components["schemas"]["Briefing"];
+            you: components["schemas"]["Meta"];
         };
-        /** Point */
-        Point: {
-            /** X */
+        /** @description Skip turns until something matters. Standing orders keep working. */
+        Sleep: {
+            /** Format: int32 */
+            until: number;
+            /** @description Tagged identities whose messages wake you. */
+            wake_from?: string[];
+            wake_on?: components["schemas"]["Wake"][];
+        };
+        Speech: {
+            /** @description The name you speak under. Any name is allowed, and the game adds a tag that only you can produce for it. */
+            as?: string | null;
+            /** @description Fields whose latest completed level you share. Beams only. */
+            blueprints?: components["schemas"]["Field"][];
+            from?: components["schemas"]["Star"] | null;
+            /** @description Stars whose latest reading you attach. The game certifies them as genuine. Beams only. */
+            readings?: components["schemas"]["Star"][];
+            relay?: components["schemas"]["Star"] | null;
+            /** @description Put this on record as an agreement. The game enforces nothing; the replay shows who kept it. */
+            terms?: boolean;
+            text: string;
+            to?: components["schemas"]["Star"] | null;
+        };
+        /**
+         * @description Speed as a share of light: slow is 1/4, half is 1/2, fast is 3/4. Energy is 1, 2 or 4 times the base.
+         * @enum {string}
+         */
+        Speed: "slow" | "half" | "fast";
+        SpeedOption: {
+            affordable: boolean;
+            from: components["schemas"]["Star"];
+            quote: components["schemas"]["Quote"];
+            speed: components["schemas"]["Speed"];
+        };
+        /** @description "When this happens, this world does that." The news must first reach the acting world at light speed. */
+        StandingOrder: {
+            /** @description The world that acts. */
+            at: components["schemas"]["Star"];
+            name: string;
+            /** @description Keep the order after it has fired. */
+            repeat?: boolean;
+            /** @description grow, set_active, fortify, launch, speak or burn. */
+            then: components["schemas"]["Order"];
+            when: components["schemas"]["Condition"];
+        };
+        /**
+         * @description A star, written as "S001".
+         * @example S001
+         */
+        Star: string;
+        StarView: {
+            /**
+             * Format: double
+             * @description Distance in light-turns from your nearest world, and which world that is.
+             */
+            distance: number;
+            /** Format: double */
+            error: number;
+            fact?: components["schemas"]["Fact"] | null;
+            guess: components["schemas"]["Guess"];
+            /**
+             * Format: double
+             * @description Average heat seen lately, and its error. Light from the star is at least `distance` turns old.
+             */
+            heat: number;
+            nearest: components["schemas"]["Star"];
+            star: components["schemas"]["Star"];
+            /** Format: double */
             x: number;
-            /** Y */
+            /** Format: double */
             y: number;
         };
-        /**
-         * Probe
-         * @description Slow, quiet spy probe that reports from its target for several turns.
-         */
-        Probe: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "probe";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
+        /** @enum {string} */
+        Style: "hermit" | "builder" | "sprawler" | "raider" | "trader" | "refuge";
+        /** @description All of a civilization's orders for one turn. */
+        Submission: {
+            /** @description Optional summary of your thinking. Rivals never see it. Spectators do, live if the match allows it, and the replay is public. */
+            intent?: string;
+            orders?: components["schemas"]["Order"][];
+            sleep?: components["schemas"]["Sleep"] | null;
+            /** Format: int32 */
+            turn: number;
         };
-        /** PublicGame */
-        PublicGame: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "lobby" | "active" | "finished" | "aborted";
-            settings: components["schemas"]["Settings"];
-            /** Rules Version */
-            rules_version: string;
-            /** Turn */
-            turn: number | null;
-            /** Deadline */
-            deadline: string | null;
-            /** Created */
-            created: string | null;
-            /** Started */
-            started: string | null;
-            /** Finished */
-            finished: string | null;
-            /** Seats */
-            seats: components["schemas"]["Seat"][];
-            /** Seed Commitment */
-            seed_commitment: string | null;
-            result: components["schemas"]["Result"] | null;
-            /** Seed */
-            seed?: string | null;
+        Survey: {
+            stars: components["schemas"]["StarView"][];
+            /** Format: int32 */
+            turn: number;
         };
-        /**
-         * Redirect
-         * @description Send one of your colony ships in flight to a different star.
-         */
-        Redirect: {
+        TechView: {
+            /** @description You hold a blueprint for the next level. */
+            blueprint: boolean;
+            /** Format: int32 */
+            level: number;
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
+             * Format: double
+             * @description Full price of the next level, after any blueprint. Nothing at the maximum.
              */
-            type: "redirect";
+            next_cost?: number | null;
             /**
-             * Flight
-             * @description The ship's id, from in_flight in your briefing.
+             * Format: double
+             * @description Energy put toward the next level so far.
              */
-            flight: string;
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
+            progress: number;
         };
-        /**
-         * Relocate
-         * @description Make a colony your capital after losing the old one.
-         */
-        Relocate: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "relocate";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /** Replay */
-        Replay: {
-            game: components["schemas"]["PublicGame"];
-            /** Civs */
-            civs: {
-                [key: string]: string;
-            };
-            /** Galaxy Size */
-            galaxy_size: number;
-            /** Stars */
-            stars: {
-                [key: string]: components["schemas"]["StarPlace"];
-            };
-            /** History */
-            history: components["schemas"]["TurnRecord"][];
-        };
-        /**
-         * Research
-         * @description Fund a technology.
-         */
-        Research: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "research";
-            /**
-             * Field
-             * @enum {string}
-             */
-            field: "weapons" | "shields" | "sensors" | "stealth" | "drive" | "industry";
-            /** Energy */
-            energy: number;
-        };
-        /** Result */
-        Result: {
-            /** Winners */
-            winners: string[];
-            /**
-             * Reason
-             * @enum {string}
-             */
-            reason: "last_standing" | "mutual_annihilation" | "accord" | "score";
-            /** Last Turn */
-            last_turn: number;
-            /** Scores */
-            scores: {
+        /** @description Everything true at the end of one turn. */
+        TurnRecord: {
+            civs: components["schemas"]["CivRecord"][];
+            craft: components["schemas"]["CraftRecord"][];
+            /** @description Stars giving off any heat this turn. */
+            heat: {
                 [key: string]: number;
             };
-            /** Ranking */
-            ranking: string[];
-        };
-        /** Rival */
-        Rival: {
-            /** Name */
-            name: string;
-            /** Extinct */
-            extinct: boolean;
-            /** Offers Accord */
-            offers_accord?: boolean | null;
-            /** You Offer Accord */
-            you_offer_accord?: boolean | null;
-        };
-        /**
-         * Scan
-         * @description Active scan at light speed. Certain, but the target notices.
-         */
-        Scan: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "scan";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /**
-         * Scrub
-         * @description Remove a decoy that someone has placed on a star you hold.
-         */
-        Scrub: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "scrub";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /** Seat */
-        Seat: {
-            /** Seat */
-            seat: number;
-            /** Name */
-            name: string;
-            /** Bot */
-            bot: string | null;
-            /** Ready */
-            ready: boolean | null;
-            /** Autopilot */
-            autopilot: boolean;
-            /** Civ */
-            civ?: string | null;
-        };
-        /** Settings */
-        Settings: {
-            /** Preset */
-            preset: string;
-            /** Players */
-            players: number;
-            /** Max Turns */
-            max_turns: number;
-            /** Sweep Start */
-            sweep_start: number;
-            /**
-             * Victory
-             * @enum {string}
-             */
-            victory: "last_standing" | "accord";
-            /**
-             * Visibility
-             * @enum {string}
-             */
-            visibility: "public" | "private";
-            /** Turn Seconds */
-            turn_seconds: number | null;
-            /** Afk Limit */
-            afk_limit: number;
-            /** Auto Start */
-            auto_start: boolean;
-            /** Live Spectators */
-            live_spectators: boolean;
-            /** Custom Seed */
-            custom_seed: boolean;
-        };
-        /** StarPlace */
-        StarPlace: {
-            /** X */
-            x: number;
-            /** Y */
-            y: number;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "dwarf" | "yellow" | "bright" | "giant";
-            /** Richness */
-            richness: number;
-        };
-        /** StarState */
-        StarState: {
-            /** Owner */
-            owner: string | null;
-            /** Alive */
-            alive: boolean;
-            /** Fort */
-            fort: number;
-            /** Capital */
-            capital: boolean;
-            /** Crippled */
-            crippled: boolean;
-            /** Decoy */
-            decoy: boolean;
-            /** Marked */
-            marked: boolean;
-            /** Emission */
-            emission: number;
-        };
-        /**
-         * StarView
-         * @description status 'yours' fills the holding fields; otherwise the signal fields appear while light reaches you.
-         */
-        StarView: {
-            /** Id */
-            id: string;
-            /** X */
-            x: number;
-            /** Y */
-            y: number;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "dwarf" | "yellow" | "bright" | "giant";
-            /** Richness */
-            richness: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "yours" | "unknown" | "destroyed";
-            /** Capital */
-            capital?: boolean | null;
-            /** Defense */
-            defense?: number | null;
-            /** Fort */
-            fort?: number | null;
-            /** Income */
-            income?: number | null;
-            /** Crippled Until */
-            crippled_until?: number | null;
-            /** Decoy Until */
-            decoy_until?: number | null;
-            dossier?: components["schemas"]["Fact"] | null;
-            /** Nearest Own */
-            nearest_own?: string | null;
-            /** Distance */
-            distance?: number | null;
-            /** Light Turns */
-            light_turns?: number | null;
-            /** Ship Turns */
-            ship_turns?: number | null;
-            /** Signal */
-            signal?: number | null;
-            /** Signal Sd */
-            signal_sd?: number | null;
-            /** Signal From Turn */
-            signal_from_turn?: number | null;
-        };
-        /**
-         * Strike
-         * @description Relativistic weapon: arrives with light, launch is visible to everyone.
-         */
-        Strike: {
-            /**
-             * Origin
-             * @description Which of your stars acts. Default: the nearest one to the target.
-             */
-            origin?: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "strike";
-            /**
-             * Star
-             * @example S07
-             */
-            star: string;
-        };
-        /**
-         * Submission
-         * @description One civilization's complete orders for one turn.
-         */
-        Submission: {
-            /** Turn */
-            turn: number;
-            /**
-             * Posture
-             * @default normal
-             * @enum {string}
-             */
-            posture?: "normal" | "dark";
-            /**
-             * Intent
-             * @description Private reasoning. Rivals never see it; it appears in the replay.
-             * @default
-             */
-            intent?: string;
-            /** Orders */
-            orders?: (components["schemas"]["Research"] | components["schemas"]["Colonize"] | components["schemas"]["Redirect"] | components["schemas"]["Scrub"] | components["schemas"]["Fortify"] | components["schemas"]["Relocate"] | components["schemas"]["Listen"] | components["schemas"]["Scan"] | components["schemas"]["Probe"] | components["schemas"]["Decoy"] | components["schemas"]["Strike"] | components["schemas"]["Missile"] | components["schemas"]["Broadcast"] | components["schemas"]["Deadman"] | components["schemas"]["Beam"] | components["schemas"]["Hail"] | components["schemas"]["Accord"])[];
-        };
-        /** Tech */
-        Tech: {
-            /** Weapons */
-            weapons: number;
-            /** Shields */
-            shields: number;
-            /** Sensors */
-            sensors: number;
-            /** Stealth */
-            stealth: number;
-            /** Drive */
-            drive: number;
-            /** Industry */
-            industry: number;
-        };
-        /** TechCost */
-        TechCost: {
-            /** Weapons */
-            weapons: number | null;
-            /** Shields */
-            shields: number | null;
-            /** Sensors */
-            sensors: number | null;
-            /** Stealth */
-            stealth: number | null;
-            /** Drive */
-            drive: number | null;
-            /** Industry */
-            industry: number | null;
-        };
-        /** TurnRecord */
-        TurnRecord: {
-            /** Turn */
-            turn: number;
-            /** Events */
-            events: components["schemas"]["LogEvent"][];
-            /** Stars */
-            stars: {
-                [key: string]: components["schemas"]["StarState"];
+            log: components["schemas"]["Log"][];
+            /** @description Matter left, for stars that have been used. */
+            matter: {
+                [key: string]: number;
             };
-            /** Civs */
-            civs: {
-                [key: string]: components["schemas"]["CivState"];
+            /** Format: int32 */
+            turn: number;
+            worlds: {
+                [key: string]: components["schemas"]["WorldRecord"];
             };
-            /** Flights */
-            flights: components["schemas"]["Flight"][];
         };
-        /** Waited */
+        View: {
+            briefing: components["schemas"]["Briefing"];
+            survey: components["schemas"]["StarView"][];
+        };
+        Views: {
+            views: components["schemas"]["View"][];
+        };
         Waited: {
-            /** Ready */
+            alive: boolean;
+            asleep: boolean;
+            /** @description The match has moved past the given turn and you are awake, or it is over for you. */
             ready: boolean;
+            status: string;
+            /** Format: int32 */
+            turn?: number | null;
+        };
+        /** @enum {string} */
+        Wake: "struck" | "pinged" | "craft" | "supply" | "message" | "discovery";
+        WorldRecord: {
+            /** Format: int32 */
+            active: number;
+            capital: boolean;
+            /** Format: int32 */
+            development: number;
+            /** Format: int32 */
+            forts: number;
+            owner: number;
+        };
+        WorldView: {
             /**
-             * Status
-             * @enum {string}
+             * Format: int32
+             * @description Development that ran last turn.
              */
-            status: "lobby" | "active" | "finished" | "aborted";
-            /** Turn */
-            turn: number | null;
-            /** Waiting For */
-            waiting_for: string[];
+            active: number;
+            /**
+             * Format: int32
+             * @description Your limit on active development, if you set one.
+             */
+            active_limit?: number | null;
+            capital: boolean;
+            /** Format: int32 */
+            development: number;
+            /** Format: int32 */
+            forts: number;
+            /**
+             * Format: double
+             * @description Heat it gave off last turn.
+             */
+            heat: number;
+            /** Format: int32 */
+            matter: number;
+            star: components["schemas"]["Star"];
+            supplied: boolean;
+            /**
+             * Format: int32
+             * @description Turns until it can no longer support one active development, at the current rate.
+             */
+            turns_left: number;
+            /**
+             * Format: int32
+             * @description Matter burned per turn before any active development.
+             */
+            upkeep: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
         };
     };
     responses: never;
@@ -1346,194 +1065,20 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    index__get: {
+    list: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description lobby, active or finished */
+                status: string | null;
+                limit: number | null;
+                offset: number | null;
+            };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    health_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    rules_md_rules_md_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    agents_md_agents_md_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    client_client_py_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    rules_v1_rules_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    games_v1_games_get: {
-        parameters: {
-            query?: {
-                status?: ("lobby" | "active" | "finished") | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1542,18 +1087,9 @@ export interface operations {
                     "application/json": components["schemas"]["GameList"];
                 };
             };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
         };
     };
-    create_v1_games_post: {
+    create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1566,7 +1102,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -1575,7 +1110,6 @@ export interface operations {
                     "application/json": components["schemas"]["Created"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -1586,18 +1120,17 @@ export interface operations {
             };
         };
     };
-    game_v1_games__gid__get: {
+    game: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                gid: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1606,7 +1139,6 @@ export interface operations {
                     "application/json": components["schemas"]["PublicGame"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -1617,22 +1149,143 @@ export interface operations {
             };
         };
     };
-    join_v1_games__gid__join_post: {
+    abort: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                gid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGame"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    briefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                turn: number | null;
+                /** @description json or md */
+                format: string | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Situation"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    views: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                civ: number;
+                since: number | null;
+                limit: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Views"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    host: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostView"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Join"];
+                "application/json": components["schemas"]["JoinRequest"];
             };
         };
         responses: {
-            /** @description Successful Response */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -1641,7 +1294,6 @@ export interface operations {
                     "application/json": components["schemas"]["Joined"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -1652,62 +1304,25 @@ export interface operations {
             };
         };
     };
-    add_bot_v1_games__gid__bots_post: {
+    leave: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                gid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddBot"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicGame"];
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    start_v1_games__gid__start_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                gid: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicGame"];
+                    "application/json": components["schemas"]["Done"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -1718,79 +1333,14 @@ export interface operations {
             };
         };
     };
-    abort_v1_games__gid__abort_post: {
+    orders: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                gid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicGame"];
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    briefing_v1_games__gid__briefing_get: {
-        parameters: {
-            query?: {
-                turn?: number | null;
-                format?: "json" | "md";
-            };
-            header?: never;
-            path: {
-                gid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Briefing"];
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    orders_v1_games__gid__orders_post: {
-        parameters: {
-            query?: {
-                dry_run?: boolean;
-            };
-            header?: never;
-            path: {
-                gid: string;
+                id: string;
+                /** @description Only check and price the orders. */
+                dry_run: boolean | null;
             };
             cookie?: never;
         };
@@ -1800,7 +1350,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1809,7 +1358,6 @@ export interface operations {
                     "application/json": components["schemas"]["Accepted"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -1820,115 +1368,19 @@ export interface operations {
             };
         };
     };
-    wait_v1_games__gid__wait_get: {
-        parameters: {
-            query?: {
-                /** @description The turn you just played. 0 waits for the game to start. */
-                turn?: number;
-                timeout?: number;
-            };
-            header?: never;
-            path: {
-                gid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Waited"];
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    resign_v1_games__gid__resign_post: {
+    replay: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                gid: string;
+                id: string;
+                since: number | null;
+                limit: number | null;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicGame"];
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    stream_v1_games__gid__stream_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                gid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Refused, with a reason */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    replay_v1_games__gid__replay_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                gid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1937,7 +1389,6 @@ export interface operations {
                     "application/json": components["schemas"]["Replay"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -1948,36 +1399,141 @@ export interface operations {
             };
         };
     };
-    perspective_v1_games__gid__civs__civ__briefings_get: {
+    route: {
         parameters: {
-            query?: {
-                since?: number;
-            };
+            query?: never;
             header?: never;
             path: {
-                gid: string;
-                civ: string;
+                id: string;
+                cargo: "settlers" | "weapon" | "probe" | "relay";
+                to: string;
+                from: string | null;
+                via: string | null;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Briefings"];
+                    "application/json": components["schemas"]["Routes"];
                 };
             };
-            /** @description Refused, with a reason */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events named 'game', each carrying a PublicGame */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    survey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                turn: number | null;
+                /** @description json or md */
+                format: string | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    wait: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description The turn you just played. 0 waits for the match to start. */
+                turn: number | null;
+                /** @description Seconds, at most 60. */
+                timeout: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Waited"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rules"];
                 };
             };
         };
