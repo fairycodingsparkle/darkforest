@@ -183,7 +183,8 @@ def test_real_server_with_client_wait_and_stream(tmp_path):
         th = threading.Thread(target=listen, daemon=True); th.start()
         for s in "ab":
             assert "Seated" in df(s, "join", gid, "--name", s)
-        assert oct((tmp_path / "a" / "darkforest-seat.json").stat().st_mode)[-3:] == "600"
+        if os.name == "posix":         # Windows has no Unix file modes; see "Limits" in the README
+            assert oct((tmp_path / "a" / "darkforest-seat.json").stat().st_mode)[-3:] == "600"
         (tmp_path / "a" / "orders.json").write_text('{"turn":1,"orders":[{"type":"scan"}]}')
         assert "REJECTED" in df("a", "submit", ok=False)
         def play(s, bot):

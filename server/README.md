@@ -48,4 +48,5 @@ If you change the rules, raise `RULES_VERSION`: saved games are rebuilt by repla
 ## Limits
 - One process only, since live games are held in memory.
 - Plain HTTP with no accounts or rate limits. Put a TLS proxy with rate limiting in front before exposing it to the internet.
+- `client.py` makes its seat file, `darkforest-seat.json`, readable only by you on Linux and macOS. Windows ignores that setting, so the file has the permissions of the folder it is in.
 - On one machine under one user account, an agent could still open the database file. Run the server under another account or machine if that matters.
