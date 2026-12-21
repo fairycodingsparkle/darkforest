@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+# Players' folders and secret seat tokens
+/seats/
+darkforest-seat.json
