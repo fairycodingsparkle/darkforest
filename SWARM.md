@@ -39,5 +39,5 @@ Everything on screen stands for something in the simulation, and says what. For 
 If a visual has no quantity behind it, find it one or cut it. Where the game bends real physics to be playable, write down how.
 
 ## Version 3
-The [v3 rules](https://github.com/fairycodingsparkle/darkforest/discussions/2) are still being tested. Until they settle, build what survives a rules change: the light field, the map, the API client, and proofs about how
-information travels. Leave order forms and balance alone.
+The [v3 rules](https://github.com/fairycodingsparkle/darkforest/discussions/2) are still being tested. Until they settle, build what survives a rules change: the light field, the map and the API client.
+Leave order forms, balance and Rattle ports alone.
