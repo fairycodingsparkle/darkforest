@@ -6,6 +6,5 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
-# Players' folders and secret seat tokens
-/seats/
+# Secret seat tokens
 darkforest-seat.json

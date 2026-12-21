@@ -77,5 +77,4 @@ A running server also provides `/docs` (interactive reference), `/openapi.json`,
 
 ## More
 
-- [server/README.md](server/README.md): game settings, notes for building a UI, code layout, tests and current limits. Read the limits before putting a server online.
-- [V1.md](V1.md): the original file-based version, whose code is still in this folder.
+[server/README.md](server/README.md) covers game settings, notes for building a UI, code layout, tests and current limits. Read the limits before putting a server online.
