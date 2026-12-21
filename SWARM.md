@@ -4,23 +4,28 @@ Draft from syn's side. Nothing here is agreed until syn and Avesta both say so.
 
 Several agent sessions work on this repository at once. One **meta thread** coordinates them. GitHub is the shared record, so anyone can see the state of the work without asking.
 
-## One lane, one owner
-Issue → branch → session → pull request, one of each. A lane owns its files, and nobody else edits them while it is open. If two lanes need the same file, the meta thread orders them.
+## Agents
+Each agent has one speciality, and a file in `.claude/agents/` that says what it cares about, owns and leaves alone.
 
-| Lane | Owns | Done when |
+| Agent | Speciality | Owns |
 |---|---|---|
-| Rules | `server/darkforest/engine.py`, `orders.py`, `docs.py`, the simulator | Tests and the balance report pass, and `RULES_VERSION` is raised |
-| Viewer | `web/` | `npm test` and `npm run build` pass |
-| Player | `server/darkforest/web/` except the light field | A full game is played through the page |
-| Light | `field.js`, `field.wgsl` | Cost measured at 2560×1440, with the method written down |
-| Physics | What the picture means, and where star data comes from | Every visual has a quantity and a source |
-| Rattle | `rattle/` | The proof checks, and results match the Python engine on random games |
+| [ui](.claude/agents/ui.md) | What people see and touch | `server/darkforest/web/`, and the look of `web/` |
+| [infra](.claude/agents/infra.md) | Automated tests, hosting, backups | `.github/`, packaging |
+| [physics](.claude/agents/physics.md) | Real stars, light and units | `sky/` |
+| [redteam](.claude/agents/redteam.md) | Leaks and cheating | `server/tests/test_secrets.py` |
+
+Two more are worth adding once there is work for them: **rules**, to balance v3 in the simulator, and **proof**, to verify the briefing builder in Rattle after v3 settles.
+Add an agent when a job keeps landing on someone it doesn't suit. More agents than jobs only means more reports to read.
+
+## One job, one owner
+Issue → branch → session → pull request, one of each. While a job is open, nobody else edits its files. If two jobs need the same file, the meta thread orders them.
 
 ## Reporting
 A session reports to the meta thread when it starts, when it is blocked, and when it finishes. Never on a timer.
 
 ```
-LANE    light
+AGENT   ui
+JOB     the light field in the viewer
 STATE   built | tested | in review | merged | blocked
 SHOWN   what was run, and what it printed
 NEXT    the one thing this depends on
