@@ -551,7 +551,8 @@ impl Service {
             self.playing(&m, tok)?;
             (m.game.as_ref().unwrap().turn, m.config.rules.turns)
         };
-        let sleep = (turn < turns).then_some(Sleep { until: turns, wake_on: vec![], wake_from: vec![] });
+        // Past the final turn, so that the match never waits for someone who is gone.
+        let sleep = Some(Sleep { until: turns + 1, wake_on: vec![], wake_from: vec![] });
         self.submit(t, tok, Submission { turn, sleep, ..Default::default() }, false).map(|_| ())
     }
 

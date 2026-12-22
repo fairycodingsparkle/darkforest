@@ -261,3 +261,15 @@ fn busy_matches_do_not_block_the_server() {
     assert!(games.iter().all(|u| s.get(u, None).1["status"] == "finished"));
     s.close();
 }
+
+/// A short match, so that the civilization left behind is still alive on the final turn.
+#[test]
+fn a_match_ends_without_agents_who_left() {
+    let dir = temp();
+    let s = Server::open(&dir.path().join("a.db"));
+    let (u, _, seats) = s.start(json!({"agents": 1, "stars": 120, "scripted": 1, "rules": {"turns": 12}}));
+    assert_eq!(s.post(&format!("{u}/leave"), Some(&seats[0]), json!({})).0, 200);
+    let w = s.wait(&u, &seats[0], 0);
+    assert_eq!(w["status"], "finished", "stuck on turn {}", w["turn"]);
+    s.close();
+}

@@ -34,8 +34,8 @@ impl Game {
             whole("intent may be at most 4000 characters.".into());
         }
         if let Some(s) = &sub.sleep {
-            if s.until <= self.turn || s.until > self.rules.turns {
-                whole(format!("sleep.until must be a later turn, up to {}.", self.rules.turns));
+            if s.until <= self.turn || s.until > self.rules.turns + 1 {
+                whole(format!("sleep.until must be a later turn, up to {}, or {} to sleep through the end.", self.rules.turns, self.rules.turns + 1));
             }
             if s.wake_from.len() > 20 || s.wake_from.iter().any(|w| w.len() > 100) {
                 whole("wake_from may list at most 20 identities.".into());

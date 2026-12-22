@@ -194,7 +194,8 @@ Last-one-standing as the main goal, accord mode and shared wins, hunters, sweeps
 ## 15. What building it showed
 
 - **The balance holds in the real engine.** Over 300 galaxies of 16 to 32 civilizations: hermit 6, builder 21, sprawler 19, raider 2, trader 16, refuge 35 percent of wins. The two agreed numbers matter there too: with 150 matter and no distance cost raiders win 71%, and with 300 matter and no distance cost sprawl wins 63%.
-- **The warning about big galaxies did not come true.** With 48 civilizations refuge-hiders win 24%, not 54%. With 100 and 200, sprawl leads at 42% and 45%, so very large galaxies may want a higher distance cost.
+- **The warning about big galaxies did not come true.** With 48 civilizations refuge-hiders win about 32% over 500 galaxies, not 54%. With 100 and 200, sprawl leads at 42% and 45%, so very large galaxies may want a higher distance cost.
 - **Still open:** raiders and hermits rarely win, and the leader at one third of the match wins only about one time in ten.
 - **Craft cannot be redirected.** An earlier draft mentioned it, but an order could not reach them faster than light, so it was left out.
 - **A weapon's impact flashes,** so distant telescopes can notice an attack on someone else.
+- **Fading heat was tested and left out.** Letting a star keep 95% of last turn's heat moved the hiders' wins only from 32% to 30% at that size, within the noise, while they died more often.
