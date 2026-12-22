@@ -2,8 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type PublicGame, type Replay, type TurnRecord, type View } from './api'
 import { Civ } from './bits'
 import { HeatChart, ScoreChart } from './charts'
-import { Galaxy, type MapLine, type MapStar } from './Galaxy'
+import { Galaxy, keep, MAX_ZOOM, type MapStar } from './Galaxy'
+import { Light, STEP, type Camera } from './Light'
 import { conversation, describe, isKey, palette, readings, wedges } from './logic'
+import { effects, flights } from './motion'
+import { Portrait } from './Portrait'
+import { planetNames, planetsOf } from './planets'
+import { nameOf, sunOf } from './stars'
 
 const K = 6                                                     // map units per light-turn
 type Tab = 'messages' | 'moments' | 'turn'
@@ -18,6 +23,8 @@ export function Watch({ game, token, host }: { game: PublicGame; token?: string;
   const [eyes, setEyes] = useState<number | null>(null)         // whose knowledge the map shows
   const [tab, setTab] = useState<Tab>('messages')
   const [all, setAll] = useState(false)
+  const [lit, setLit] = useState(false)                         // whether this browser can draw the sky
+  const [moved, setCamera] = useState<Camera | null>(null)      // null shows the whole galaxy
   const waiting = useWaiting(game, host)
   const live = game.status === 'active'
   const views = useViews(game, eyes, token)
@@ -25,7 +32,7 @@ export function Watch({ game, token, host }: { game: PublicGame; token?: string;
   useEffect(() => {
     if (!playing) return
     if (turn >= last) { setPlaying(false); setAt(null); return }
-    const t = setTimeout(() => setAt(turn + 1), 700)
+    const t = setTimeout(() => setAt(turn + 1), STEP)
     return () => clearTimeout(t)
   }, [playing, turn, last])
   const color = useMemo(() => palette(data?.civilizations ?? []), [data?.civilizations])
@@ -45,21 +52,22 @@ export function Watch({ game, token, host }: { game: PublicGame; token?: string;
   function theirStar(id: string, p: { x: number; y: number }): MapStar {
     const own = view!.briefing.worlds.find(w => w.star === id), s = view!.survey.find(x => x.star === id), real = h.worlds[id]
     const thinks = s?.guess === 'likely' || s?.fact?.inhabited
-    return { id, ...p, size: own?.development ?? (thinks ? 2 : 0), state: own || thinks ? 'held' : 'open', color: own ? color(eyes!) : thinks ? 'var(--ink)' : undefined, glow: own ? own.heat : s && s.error < 90 ? Math.max(0, s.heat) : 0, capital: own?.capital,
+    return { id, ...p, size: own?.development ?? (thinks ? 2 : 0), state: own || thinks ? 'held' : 'open', guess: !own, color: own ? color(eyes!) : thinks ? 'var(--ink)' : undefined, glow: own ? own.heat : s && s.error < 90 ? Math.max(0, s.heat) : 0, capital: own?.capital,
       secret: !own && !thinks && real && real.owner !== eyes ? color(real.owner) : undefined, named: !!own,
       label: `${id}, ${own ? 'its own' : thinks ? 'believed inhabited' : 'not known to be inhabited'}${own ? '' : real ? `, really ${name(real.owner)}` : thinks ? ', but nobody is there' : ''}` }
   }
-  const lines: MapLine[] = h.craft.filter(c => eyes == null || c.owner === eyes).flatMap(c => c.route.slice(1).map((to, i) => {
-    const a = at2(c.route[i]), b = at2(to), whole = (h.turn - c.launched + 0.5) / Math.max(1, c.arrives - c.launched + 0.5), legs = c.route.length - 1
-    return { key: `${c.id}:${i}`, x1: a.x, y1: a.y, x2: b.x, y2: b.y, at: Math.max(0, Math.min(1, whole * legs - i)), kind: c.cargo, color: color(c.owner), label: `${name(c.owner)}: ${c.cargo} to ${c.route.at(-1)}, lands on turn ${c.arrives}` }
-  }))
+  const before = data.turns[turn - 1]
+  const moving = flights(h, before, at2, name).filter(f => eyes == null || f.owner === eyes).map(f => ({ ...f, color: color(f.owner) }))
+  const SAY = { settled: 'New colony', lost: 'Lost', found: 'Life found', launched: '', struck: '' }
+  const news = effects(h, before, eyes, seen).map(e => ({ ...e, at: at2(e.star), color: e.kind === 'found' || e.owner == null ? 'var(--ink)' : color(e.owner), say: (eyes != null || (e.owner != null && agents.includes(e.owner))) && SAY[e.kind] ? `${SAY[e.kind]}, ${e.star}` : undefined }))
   const talk = conversation(data.turns, turn).filter(m => all || agents.includes(m.from) || (m.toCiv != null && agents.includes(m.toCiv)))
   const moments = data.turns.slice(0, turn + 1).flatMap(t => t.log.filter(l => isKey(l.kind) && (all || [l.civ, l.target].some(c => c != null && agents.includes(c)) || l.kind === 'end')).map(l => ({ turn: t.turn, l }))).reverse()
   const now = h.log.filter(l => all || [l.civ, l.target].some(c => c != null && agents.includes(c)))
   // Agents need not explain every turn, so show the latest plan and when it was written.
   const plan = (n: number) => { for (let t = turn; t > 0; t--) { const text = data.turns[t].civs[n].intent; if (text) return { turn: t, text } } }
   const say = (l: TurnRecord['log'][number]) => <>{l.civ != null && <Civ name={name(l.civ)} color={color(l.civ)} />} {l.text}{l.target != null && <> (<Civ name={name(l.target)} color={color(l.target)} />)</>}</>
-  const sel = selected ? at2(selected) : undefined
+  const sel = selected ? at2(selected) : undefined, size = data.size * K, camera = moved ?? { x: size / 2, y: size / 2, zoom: 1 }
+  const zoom = (by: number) => { const to = Math.max(1, Math.min(MAX_ZOOM, camera.zoom * by)); setCamera(to === 1 ? null : keep({ ...(by > 1 && sel ? sel : camera), zoom: to }, size)) }
 
   return (
     <main className="watch">
@@ -86,10 +94,13 @@ export function Watch({ game, token, host }: { game: PublicGame; token?: string;
           <button aria-pressed={eyes == null} onClick={() => setEyes(null)}>The truth</button>
           {agents.map(n => <button key={n} aria-pressed={eyes === n} onClick={() => setEyes(n)}>As <Civ name={name(n)} color={color(n)} /> sees it</button>)}
         </div>
-        <Galaxy size={data.size * K} stars={stars} lines={lines} selected={selected} onSelect={id => select(selected === id ? null : id)} rings={sel && { ...sel, step: K }}
+        <div className={`map${lit ? ' lit' : ''}`}><Light view={view} record={h} places={data.stars} camera={camera} size={size} unit={K} eyes={eyes} color={color} onReady={setLit} />
+        <Galaxy size={size} camera={camera} onCamera={setCamera} stars={stars} lit={lit} flights={moving} effects={news} selected={selected} onSelect={id => select(selected === id ? null : id)} rings={sel && { ...sel, step: K }}
           wedges={view ? wedges(view.briefing.events).map(w => ({ ...at2(w.star), bearing: w.bearing, sd: w.sd })) : []}
           tracks={view?.briefing.events.flatMap(e => e.kind === 'craft_spotted' && e.x != null && e.y != null ? [{ x: e.x * K, y: e.y * K, heading: e.heading ?? 0, label: e.text }] : [])} />
-        <p className="legend">{view ? <>What {name(eyes!)} knew when it gave these orders. White stars look inhabited to it, rightly or not. Dashed rings show who is there without its knowing.</>
+        <div className="zoom" role="group" aria-label="Zoom"><button aria-label="Zoom in" disabled={camera.zoom >= MAX_ZOOM} onClick={() => zoom(1.8)}>+</button><button aria-label="Zoom out" disabled={!moved} onClick={() => zoom(1 / 1.8)}>−</button>{moved && <button onClick={() => setCamera(null)}>Whole map</button>}</div></div>
+        <p className="legend">{view ? <>{lit ? `Glow is heat as ${name(eyes!)} reads it, pale where it suspects life. Each darker step is news one turn older. Dots are rivals it has missed.` : 'White stars look inhabited to it, rightly or not. Dashed rings show who is there without its knowing.'}</>
+          : lit ? 'Glow is heat, and colored light is an agent’s territory. ◆ marks a capital, × a star with no matter left. Stars and planets are scenery.'
           : 'Colors are your agents, gray is scripted. Glow is heat, a ring marks a capital, solid lines are weapons and dashed lines anything else.'}</p>
         <div className="scrub">
           <button onClick={() => { if (!playing && turn >= last) setAt(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play'}</button>
@@ -167,6 +178,8 @@ function StarCard({ id, data, turn, matter, color, view, seen, close }: { id: st
   return (
     <div className="starcard">
       <h2>{id}<button aria-label="Close star details" onClick={close}>×</button></h2>
+      <Portrait star={id} matter={Math.min(1, (h.matter[id] ?? matter) / matter)} />
+      <p className="quiet">{nameOf(sunOf(id))}{planetsOf(sunOf(id)).length > 0 && <><br />{planetNames(planetsOf(sunOf(id)))}</>}</p>
       <p>{w ? <><Civ name={data.civilizations[w.owner].name} color={color(w.owner)} />{w.capital && ', capital'}. Development {w.development}, {w.active} active, {w.forts} fort{w.forts !== 1 && 's'}.</> : 'Nobody lives here.'} {h.matter[id] ?? matter} matter left. Heat {h.heat[id] ?? 0}.</p>
       {view && fact && <p className="quiet">Last known for certain on turn {fact.turn}: {fact.inhabited ? `inhabited, development ${fact.development}` : 'empty'}.</p>}
       {rs.length > 0 && <HeatChart data={rs} />}
