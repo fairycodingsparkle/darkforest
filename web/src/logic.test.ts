@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import type { Replay, TurnRecord, View } from './api'
-import { conversation, describe, glows, palette, readings } from './logic'
+import type { Order, Replay, TurnRecord, View } from './api'
+import { acts, conversation, describe, glows, palette, readings, standing } from './logic'
 
 test('messages show who really received them', () => {
   const say = (star: string | undefined, arrives?: number) => ({ kind: 'speak', text: '', civ: 0, star, arrives, message: { identity: 'Vesper#1', text: 'hi', to_everyone: !star, terms: false } })
@@ -29,4 +29,12 @@ test('a doubtful reading gives less light and spreads wider, and an unread star 
   expect(unsure.light).toBeLessThan(sure.light)
   expect(unsure.spread).toBeGreaterThan(sure.spread)
   expect(cold.light).toBe(0)
+})
+
+test('orders are grouped by what they do, and the dead rank below the living', () => {
+  const all = acts([{ do: 'grow', world: 'S001', levels: 2 }, { do: 'launch', cargo: 'weapon', to: 'S007' }, { do: 'grow', world: 'S002' }, { do: 'speak', text: 'hi' }] as Order[])
+  expect(all.map(([verb, a]) => [verb, a.map(x => x.text)])).toEqual([['Grow', ['S001 +2', 'S002']], ['Strike', ['S007']], ['Message', ['everyone']]])
+  expect(all[1][1][0]).toMatchObject({ star: 'S007', hostile: true })
+  const civs = [{ alive: true, legacy: 5 }, { alive: false, legacy: 90 }, { alive: true, legacy: 9 }] as TurnRecord['civs']
+  expect([0, 1, 2].map(n => standing(civs, n))).toEqual([2, 3, 1])
 })

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, BASE, keysFor, saveKeys, type HostView, type Keys, type PublicGame } from './api'
 import { Copy, Countdown, Problem } from './bits'
 import { useAction, useGame } from './hooks'
+import { Icon } from './icons'
 import { ENDING } from './logic'
 import { Nebula } from './Nebula'
 import { Watch } from './Watch'
@@ -12,15 +13,15 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
   if (error) return <main className="page"><h1>{error.code === 'game_not_found' ? 'No such match' : 'This match cannot be opened'}</h1><p>{error.message}</p><p><a href="#/">Back to all matches</a></p></main>
   if (!game) return <main className="page"><p className="quiet">{offline ? 'Looking for the game server…' : 'Opening the match…'}</p></main>
   const banner = offline && game.status !== 'finished' && <p className="banner" role="status">Connection lost. Reconnecting…</p>
-  if (game.status === 'aborted' && game.civilizations) return <><header className="outcome"><h1>{game.name}</h1><p>The host ended this match on turn {game.turn} of {game.turns}, without a winner.</p></header><Watch game={game} /></>
+  if (game.status === 'aborted' && game.civilizations) return <Watch game={game} title={<div className="title"><h1>{game.name}</h1><p>Ended by the host on turn {game.turn} of {game.turns}, no winner</p></div>} />
   if (game.status === 'aborted') return <main className="page"><h1>{game.name}</h1><p>The host cancelled this match before it started.</p><p><a href="#/">Back to all matches</a></p></main>
   if (game.status === 'lobby') return <>{banner}<Room game={game} keys={keys} /></>
   if (game.status === 'finished') {
     const o = game.outcome!, w = game.civilizations![o.winner]
-    return <><header className="outcome result"><Nebula match={id} /><h1>{w.name} wins</h1><p>By {ENDING[o.ending]}.{w.scripted && ' It was a scripted civilization.'}</p></header><Watch game={game} /></>
+    return <Watch game={game} title={<><Nebula match={id} /><div className="title"><h1><Icon name="crown" />{w.name} wins</h1><p>{ENDING[o.ending]}{w.scripted && ' · scripted'} · {game.stars} stars</p></div></>} />
   }
-  if (keys.spectator) return <>{banner}<header className="outcome"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}.{game.deadline && <> <Countdown until={game.deadline} />.</>}</p>
-    <div className="tools"><Copy text={`${location.origin}${location.pathname}#/game/${id}?watch=${keys.spectator}`} label="Copy watch link" hidden />{keys.host && <EndGame id={id} host={keys.host} />}</div></header><Watch game={game} token={keys.spectator} host={keys.host} /></>
+  if (keys.spectator) return <>{banner}<Watch game={game} token={keys.spectator} host={keys.host} title={<div className="title"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}{game.deadline && <> · <Countdown until={game.deadline} /></>}</p></div>}
+    tools={<div className="tools"><Copy text={`${location.origin}${location.pathname}#/game/${id}?watch=${keys.spectator}`} label="Copy watch link" hidden />{keys.host && <EndGame id={id} host={keys.host} />}</div>} /></>
   return <>{banner}<main className="page"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}. You need this match’s watch link to follow it live. The full replay opens here when it ends.</p></main></>
 }
 

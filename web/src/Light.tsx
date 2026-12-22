@@ -139,7 +139,7 @@ export function Light({ view, record, places, camera, size, unit, eyes, color, o
         const c = tint(g), row = (spread: number, light: number, c: number[]) => [g.x, g.y, spread, ...c.map(v => v * light)]
         if (c) return [[g.id, row(1.9, 5 + 0.45 * g.light, c)], [`${g.id} land`, row(4.6, 13, c)]]
         if (eyes == null) return [[g.id, row(g.spread, 0.24 * g.light, ember(g.light).map(v => 0.45 * v + 0.3))]]             // gray, as scripted civilizations are
-        return [[g.id, row(g.spread, g.light * (g.likely ? 0.95 : 0.55), g.likely ? [1, 0.88, 0.7] : ember(g.light))]]
+        return [[g.id, row(g.spread, g.light * (g.likely ? 0.62 : 0.5), g.likely ? [1, 0.88, 0.7] : ember(g.light))]]
       }))
       // A new colony's sight grows outward from it, and a lost one's shrinks back.
       const gap = (x: number, y: number, others: World[]) => Math.min(size, ...others.map(w => Math.hypot(w[0] - x, w[1] - y) + w[2]))

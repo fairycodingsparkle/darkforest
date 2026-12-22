@@ -13,7 +13,7 @@ const VERT = `${HEAD}
 out vec2 uv; flat out vec4 kind; flat out vec4 body; flat out int way;
 void main() {
   uv = (vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.) * reach; kind = vec4(star.w, look.xyz); way = int(how.x);
-  float px = star.z * pxPerUnit, there = small(way) < 1. ? smoothstep(1., 4., px / dpr) : smoothstep(7., 18., px / dpr);     // a disc only once it is wide enough to be one
+  float px = star.z * pxPerUnit, there = small(way) < 1. ? smoothstep(1., 4., px / dpr) : smoothstep(11., 24., px / dpr);     // a disc only once it is wide enough to be one
   body = vec4(look.w, px, flux(star.xy), there);
   gl_Position = there > 0. ? vec4((star.xy + uv * star.z - mid) * perUnit, 0, 1) : vec4(2, 2, 2, 1);
 }`
@@ -106,7 +106,7 @@ void main() {
 const POINT_V = `${HEAD}
 out vec2 at; flat out vec4 lamp; flat out float edge;
 void main() {
-  float px = star.z * small(int(how.x)) * pxPerUnit / dpr, light = how.y * flux(star.xy) * clamp(sqrt(pxPerUnit / dpr / 7.), .8, 2.6) * (1. - smoothstep(8., 19., px));
+  float px = star.z * small(int(how.x)) * pxPerUnit / dpr, light = how.y * flux(star.xy) * clamp(sqrt(pxPerUnit / dpr / 7.), .8, 2.6) * (1. - smoothstep(12., 25., px));
   edge = min(70., 5. + 5. * sqrt(light)); lamp = vec4(star.w, light, 0, 0); at = (vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.) * edge;
   gl_Position = light > .01 ? vec4((star.xy + at * dpr / pxPerUnit - mid) * perUnit, 0, 1) : vec4(2, 2, 2, 1);
 }`
