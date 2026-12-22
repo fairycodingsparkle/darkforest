@@ -26,6 +26,9 @@ impl Game {
             }
             let mut plan = Plan::default();
             if let Some(sub) = subs.get(&civ) {
+                if !sub.intent.trim().is_empty() {
+                    self.civs[civ].plan_turn = t;
+                }
                 for (i, o) in sub.orders.iter().enumerate() {
                     if let Ok(q) = self.quote(civ, o, &mut Plan::default())
                         && q.energy <= self.civs[civ].energy + 1e-9 {
@@ -130,7 +133,7 @@ impl Game {
                 log.push(Log { kind: if lost { LogKind::Destroyed } else { LogKind::Strike }, text: if lost { format!("destroys {to}") } else { format!("strikes {to}, which survives") }, civ: Some(w.owner), star: Some(to), target: Some(v), message: None, arrives: None });
             }
             if let Some(near) = self.nearest(w.owner, w.to) {
-                self.mail.push(Mail { at: self.turn + self.delay(near, w.to), to: w.owner, heard: Some(near), event: Some(Event::new(Kind::Impact, format!("{} ({})", result, w.to)).at(w.to)), fact: None });
+                self.mail.push(Mail { at: self.turn + self.delay(near, w.to), to: w.owner, heard: Some(near), origin: None, event: Some(Event::new(Kind::Impact, format!("{} ({})", result, w.to)).at(w.to)), fact: None });
             }
         }
     }
@@ -188,7 +191,7 @@ impl Game {
     /// News for a civilization from a distant star, once the light gets home.
     fn report(&mut self, civ: Civ, from: Star, event: Event, fact: Option<Fact>) {
         let near = self.nearest(civ, from);
-        self.mail.push(Mail { at: self.turn + near.map_or(1, |n| self.delay(n, from)), to: civ, heard: near, event: Some(event), fact });
+        self.mail.push(Mail { at: self.turn + near.map_or(1, |n| self.delay(n, from)), to: civ, heard: near, origin: None, event: Some(event), fact });
     }
 
     fn arrive(&mut self, landed: &[Craft], glow: &mut [f64], log: &mut Vec<Log>) {
@@ -222,7 +225,7 @@ impl Game {
                     let what = if f.inhabited { format!("inhabited, development {}", f.development) } else { "nobody lives there".into() };
                     let mut e = Event::new(Kind::Report, format!("Ping of {}, as of turn {t}: {what}, {} matter left.", s.to, f.matter)).at(s.to);
                     e.fact = Some(f.clone());
-                    self.mail.push(Mail { at: t + self.delay(s.origin, s.to), to: s.from, heard: Some(s.origin), event: Some(e), fact: Some(f) });
+                    self.mail.push(Mail { at: t + self.delay(s.origin, s.to), to: s.from, heard: Some(s.origin), origin: None, event: Some(e), fact: Some(f) });
                     if let Some(o) = there.filter(|o| *o != s.from) {
                         let b = self.seen_from(s.to, s.origin) + 8.0 * gauss(&mut self.rng(&format!("ping:{}:{}", s.from, s.no)));
                         self.civs[o].events.push(Event::new(Kind::Pinged, format!("{} was scanned by somebody.", s.to)).at(s.to).from_bearing(b, 8));
@@ -230,19 +233,35 @@ impl Game {
                     }
                 }
                 SignalKind::Beam(m) => {
-                    let Some(o) = there.filter(|o| *o != s.from) else { continue };
+                    let Some(o) = there else {
+                        // Nobody lives there, but a relay passes on what it hears.
+                        let owners: Vec<Civ> = self.relays.iter().filter(|r| r.star == s.to && r.owner != s.from).map(|r| r.owner).collect();
+                        for o in owners {
+                            let Some(near) = self.nearest(o, s.to) else { continue };
+                            let mut e = Event::new(Kind::Message, format!("A beam received by your relay at {}.", s.to)).at(s.to).from_bearing(self.seen_from(s.to, s.origin) + 4.0 * gauss(&mut self.rng(&format!("beam:{}:{}:{o}", s.from, s.no))), 4);
+                            e.message = Some(m.clone());
+                            self.mail.push(Mail { at: t + self.delay(s.to, near), to: o, heard: Some(near), origin: Some(s.origin), event: Some(e), fact: None });
+                        }
+                        continue;
+                    };
+                    if o == s.from {
+                        continue;
+                    }
                     let b = self.seen_from(s.to, s.origin) + 4.0 * gauss(&mut self.rng(&format!("beam:{}:{}", s.from, s.no)));
                     let mut e = Event::new(Kind::Message, format!("A beam received at {}.", s.to)).at(s.to).from_bearing(b, 4);
                     e.message = Some(m);
-                    self.hear(o, s.to, e);
+                    self.hear(o, s.to, Some(s.origin), e);
                 }
             }
         }
     }
 
     /// A message reaches a civilization at one of its worlds.
-    fn hear(&mut self, civ: Civ, at: Star, e: Event) {
+    fn hear(&mut self, civ: Civ, at: Star, origin: Option<Star>, e: Event) {
         if let Some(m) = &e.message {
+            if let Some(from) = origin {
+                self.civs[civ].contacts.insert(m.identity.clone(), from);
+            }
             for r in &m.readings {
                 if let Some(f) = &r.fact {
                     self.learn(civ, f.clone());
@@ -251,6 +270,7 @@ impl Game {
             for b in &m.blueprints {
                 let c = &mut self.civs[civ];
                 if b.level > c.tech[b.field.i()] && !c.blueprints.contains(b) {
+                    c.blueprints.retain(|x| x.field != b.field || x.level > b.level);
                     c.blueprints.push(b.clone());
                 }
             }
@@ -354,7 +374,7 @@ impl Game {
             let mut e = Event::new(Kind::Report, format!("Probe at {}, as of turn {t}: {}, {} matter left.", p.star, if f.inhabited { format!("inhabited, development {} with {} active", f.development, f.active) } else { "nobody lives here".into() }, f.matter)).at(p.star);
             e.fact = Some(f.clone());
             if let Some(near) = self.nearest(p.owner, p.star) {
-                self.mail.push(Mail { at: t + self.delay(near, p.star), to: p.owner, heard: Some(near), event: news.then_some(e), fact: Some(f.clone()) });
+                self.mail.push(Mail { at: t + self.delay(near, p.star), to: p.owner, heard: Some(near), origin: None, event: news.then_some(e), fact: Some(f.clone()) });
             }
             p.last = Some(f);
             if let Some(o) = self.owner(p.star).filter(|o| *o != p.owner) {
@@ -400,7 +420,7 @@ impl Game {
                     near.insert(o, (d, s));
                 }
             }
-            for (o, (_, s)) in near {
+            for (o, (d, s)) in near {
                 let mut r = self.rng(&format!("track:{}:{}:{o}", c.owner, c.no));
                 if r.random::<f64>() >= 0.3 + 0.1 * self.civs[o].tech[Field::Sensing.i()] as f64 {
                     continue;
@@ -409,8 +429,7 @@ impl Game {
                 let mut e = Event::new(Kind::CraftSpotted, format!("A {size} foreign craft was spotted near {s} on turn {}, moving at {} of light speed.", self.turn, c.speed.light())).at(s);
                 (e.x, e.y) = (Some(round(x + 0.1 * gauss(&mut r), 2)), Some(round(y + 0.1 * gauss(&mut r), 2)));
                 (e.heading, e.speed) = (Some(((h + 4.0 * gauss(&mut r)).round() as i32).rem_euclid(360)), Some(c.speed.light()));
-                self.civs[o].events.push(e);
-                self.alert(o, s, |c| matches!(c, Condition::CraftSpotted));
+                self.mail.push(Mail { at: self.turn + light(d), to: o, heard: Some(s), origin: None, event: Some(e), fact: None });
             }
         }
     }
@@ -454,7 +473,10 @@ impl Game {
             if let Some(e) = m.event {
                 // Standing orders count from the turn that just ended, when the news arrived.
                 self.turn -= 1;
-                self.hear(m.to, m.heard.unwrap_or(Star(0)), e);
+                if let (Kind::CraftSpotted, Some(s)) = (e.kind, m.heard) {
+                    self.alert(m.to, s, |c| matches!(c, Condition::CraftSpotted));
+                }
+                self.hear(m.to, m.heard.unwrap_or(Star(0)), m.origin, e);
                 self.turn += 1;
             }
         }

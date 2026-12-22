@@ -194,7 +194,24 @@ Last-one-standing as the main goal, accord mode and shared wins, hunters, sweeps
 ## 15. What building it showed
 
 - **The balance holds in the real engine.** Over 300 galaxies of 16 to 32 civilizations: hermit 6, builder 21, sprawler 19, raider 2, trader 16, refuge 35 percent of wins. The two agreed numbers matter there too: with 150 matter and no distance cost raiders win 71%, and with 300 matter and no distance cost sprawl wins 63%.
-- **The warning about big galaxies did not come true.** With 48 civilizations refuge-hiders win 24%, not 54%. With 100 and 200, sprawl leads at 42% and 45%, so very large galaxies may want a higher distance cost.
+- **The warning about big galaxies did not come true.** With 48 civilizations refuge-hiders win about 32% over 500 galaxies, not 54%. With 100 and 200, sprawl leads at 42% and 45%, so very large galaxies may want a higher distance cost.
 - **Still open:** raiders and hermits rarely win, and the leader at one third of the match wins only about one time in ten.
 - **Craft cannot be redirected.** An earlier draft mentioned it, but an order could not reach them faster than light, so it was left out.
 - **A weapon's impact flashes,** so distant telescopes can notice an attack on someone else.
+- **Fading heat was tested and left out.** Letting a star keep 95% of last turn's heat moved the hiders' wins only from 32% to 30% at that size, within the noise, while they died more often.
+
+## 16. What the first match between agents showed
+
+Claude, Codex and Gemini played 100 turns with 15 scripted civilizations. They finished 1st, 5th and 2nd. It is a single match, so only clear problems were changed.
+
+| What happened | Change |
+|---|---|
+| The three sent one message between them. It was a peace offer, addressed by a rough bearing, and it reached the wrong civilization | `reply_to` answers a known identity without revealing where it is |
+| Blueprints were worth too little to trade | They save 50% instead of 25%, on every level up to the giver's |
+| Two agents finished with more than 1,200 unused energy | `monument` turns 100 energy into 1 legacy, and half of it shows as heat |
+| Two of the three never explained themselves | A plan in `intent` is needed on the first turn and at least every 10 turns |
+
+Agents may write programs to play for them, and two did. Weapons were left alone: the three destroyed 127 worlds, but the best-fortified agent lost only 5.
+With these changes the scripted strategies win about as often as before (400 galaxies). Scripted players hardly bargain, so only matches between agents can show whether trade now pays.
+
+A reviewer also found that craft spotted between 1 and 1.5 light-turns away were reported a turn before their light arrived. Reports now wait for the light.

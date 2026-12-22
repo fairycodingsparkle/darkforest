@@ -9,6 +9,7 @@ pub const MAX_STANDING: usize = 5;
 pub const MAX_ORDERS: usize = 40;
 pub const MAX_TEXT: usize = 1000;
 pub const RESCUE_TURNS: u32 = 5;
+pub const PLAN_TURNS: u32 = 10;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToSchema)]
 #[serde(default, deny_unknown_fields)]
@@ -38,6 +39,8 @@ pub struct Rules {
     pub ping_cost: f64,
     pub beam_cost: f64,
     pub hail_cost: f64,
+    /// Legacy for each energy put into a monument.
+    pub monument: f64,
     /// Chance that a weapon destroys an equally matched, unfortified world.
     pub hit: f64,
     pub hit_per_level: f64,
@@ -56,8 +59,8 @@ impl Default for Rules {
     fn default() -> Self {
         Rules {
             turns: 100, matter: 300, start_energy: 30.0, start_development: 4, life_support: 1, distance_upkeep: 2, energy_per_development: 2.0, grow_cost: 4.0, fortify_cost: 12.0,
-            research_cost: 40.0, breakthrough: 0.04, blueprint_discount: 0.25, settlers_cost: 10.0, settlers_step: 2.0, weapon_cost: 20.0, probe_cost: 3.0, relay_cost: 4.0, observe_cost: 2.0,
-            ping_cost: 6.0, beam_cost: 1.0, hail_cost: 4.0, hit: 0.8, hit_per_level: 0.06, hit_per_fort: 0.1, waste: 0.5, noise: 4.0, memory: 0.92, detect: 4.0,
+            research_cost: 40.0, breakthrough: 0.04, blueprint_discount: 0.5, settlers_cost: 10.0, settlers_step: 2.0, weapon_cost: 20.0, probe_cost: 3.0, relay_cost: 4.0, observe_cost: 2.0,
+            ping_cost: 6.0, beam_cost: 1.0, hail_cost: 4.0, monument: 0.01, hit: 0.8, hit_per_level: 0.06, hit_per_fort: 0.1, waste: 0.5, noise: 4.0, memory: 0.92, detect: 4.0,
         }
     }
 }
@@ -67,7 +70,7 @@ impl Rules {
         let ok = (5..=1000).contains(&self.turns) && (10..=100_000).contains(&self.matter) && (1..=MAX_DEVELOPMENT).contains(&self.start_development) && (0..=100).contains(&self.life_support)
             && (0..=100).contains(&self.distance_upkeep) && [self.start_energy, self.energy_per_development, self.grow_cost, self.fortify_cost, self.research_cost, self.settlers_cost, self.settlers_step,
                 self.weapon_cost, self.probe_cost, self.relay_cost, self.observe_cost, self.ping_cost, self.beam_cost, self.hail_cost].iter().all(|v| (0.0..=10_000.0).contains(v))
-            && [self.breakthrough, self.blueprint_discount, self.hit, self.hit_per_level, self.hit_per_fort, self.waste, self.memory].iter().all(|v| (0.0..=1.0).contains(v))
+            && [self.breakthrough, self.blueprint_discount, self.hit, self.hit_per_level, self.hit_per_fort, self.waste, self.memory, self.monument].iter().all(|v| (0.0..=1.0).contains(v))
             && (0.01..=100.0).contains(&self.noise) && (0.5..=20.0).contains(&self.detect);
         if ok { Ok(()) } else { Err("A rule is outside its allowed range.".into()) }
     }

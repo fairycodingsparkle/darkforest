@@ -49,14 +49,14 @@ impl Game {
         nearby.truncate(60);
         let tech = Field::ALL.into_iter().map(|f| {
             let level = c.tech[f.i()];
-            (f, TechView { level, progress: round(c.progress[f.i()], 1), next_cost: self.next_cost(civ, f), blueprint: c.blueprints.iter().any(|b| b.field == f && b.level == level + 1) })
+            (f, TechView { level, progress: round(c.progress[f.i()], 1), next_cost: self.next_cost(civ, f), blueprint: c.blueprints.iter().any(|b| b.field == f && b.level > level) })
         }).collect();
         let post = |list: &[Post]| list.iter().filter(|p| p.owner == civ).map(|p| PostView { star: p.star, until: p.until }).collect();
         Briefing {
             turn: self.turn, turns: self.rules.turns, alive: c.alive, urgent: self.urgent(civ, &worlds), events: c.events.clone(), energy: spendable(c.energy), income: round(c.income, 1), legacy: round(c.legacy, 2), legacy_last_turn: round(c.legacy_last, 2),
             capital: c.capital, rescue_until: c.homeless.filter(|_| c.alive).map(|h| h + RESCUE_TURNS), tech, worlds, nearby,
             craft: self.craft.iter().filter(|k| k.owner == civ).map(|k| CraftView { id: format!("C{}", k.no), cargo: k.cargo, from: k.from, to: k.to, launched: k.launched, arrives: k.arrives }).collect(),
-            probes: post(&self.probes), relays: post(&self.relays), standing: c.standing.clone(), identities: c.aliases.iter().map(|a| self.identity(civ, a)).collect(), next_settlers_surcharge: self.surcharge(civ, 0),
+            probes: post(&self.probes), relays: post(&self.relays), standing: c.standing.clone(), identities: c.aliases.iter().map(|a| self.identity(civ, a)).collect(), contacts: c.contacts.keys().cloned().collect(), next_settlers_surcharge: self.surcharge(civ, 0),
         }
     }
 
@@ -77,7 +77,16 @@ impl Game {
             }
         }
         out.truncate(12);
+        if self.plan_due(civ) {
+            out.push("Explain your plan in `intent` this turn.".into());
+        }
         out
+    }
+
+    /// Agents say what they are planning at least every PLAN_TURNS turns, so that a match can be followed.
+    pub fn plan_due(&self, civ: Civ) -> bool {
+        let c = &self.civs[civ];
+        c.alive && (c.plan_turn == 0 || self.turn >= c.plan_turn + PLAN_TURNS)
     }
 
     pub(super) fn record(&self, turn: u32, subs: &BTreeMap<Civ, Submission>, log: Vec<Log>, glow: &[f64]) -> TurnRecord {

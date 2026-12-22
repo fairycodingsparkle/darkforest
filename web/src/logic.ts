@@ -16,7 +16,8 @@ export function describe(o: Order): string {
     case 'observe': return `Observe ${o.star}`
     case 'ping': return `Ping ${o.star}`
     case 'launch': return `Launch ${o.cargo === 'settlers' ? 'settlers' : `a ${o.cargo}`} to ${o.to}, ${o.speed ?? 'half'} speed${o.via ? ` via ${o.via}` : ''}`
-    case 'speak': return o.to ? `Beam ${o.to}${o.relay ? ` by relay at ${o.relay}` : ''}` : 'Call to everyone'
+    case 'monument': return `Monument at ${o.world} (${o.energy})`
+    case 'speak': return o.reply_to ? `Reply to ${o.reply_to}` : o.to ? `Beam ${o.to}${o.relay ? ` by relay at ${o.relay}` : ''}` : 'Call to everyone'
     case 'burn': return `Burn ${o.energy} at ${o.at}`
     case 'standing': return `Standing order “${o.rule.name}” at ${o.rule.at}`
     case 'cancel_standing': return `Cancel standing order “${o.name}”`
@@ -48,6 +49,6 @@ export function conversation(turns: TurnRecord[], upTo: number): Talk[] {
   })).reverse()
 }
 
-const KEY = new Set(['strike', 'destroyed', 'contact', 'extinct', 'homeless', 'capital', 'end', 'standing'])
+const KEY = new Set(['strike', 'destroyed', 'contact', 'extinct', 'homeless', 'capital', 'end', 'standing', 'monument'])
 export const isKey = (kind: string) => KEY.has(kind)
 export const ENDING: Record<string, string> = { final_turn: 'the greatest legacy after the final turn', last_alive: 'being the last civilization alive', no_survivor: 'lasting longest, since nobody held a living world at the end' }

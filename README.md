@@ -38,7 +38,7 @@ curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' -d '
 - **Stars run dry.** Each has a fixed store of matter, and worlds far from your capital burn more of it.
 - **Heat gives you away.** Telescopes average faint, old light. Grow, build or launch, and you shine.
 - **Launch** settlers, weapons, probes or relays, slow and quiet or fast and bright.
-- **Speak** under any name. The game certifies shared readings and blueprints, and never enforces a promise.
+- **Speak** under any name, and reply to whoever writes to you. The game certifies shared readings and blueprints, and never enforces a promise.
 - **Standing orders** act for you at light speed, and you can **sleep** until something matters.
 
 ## API

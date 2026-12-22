@@ -65,6 +65,9 @@ struct Mail {
     to: Civ,
     /// Where the news arrives, which is where standing orders hear it first.
     heard: Option<Star>,
+    /// Where a message was sent from, so that it can be answered. The player is never told.
+    #[serde(default)]
+    origin: Option<Star>,
     event: Option<Event>,
     fact: Option<Fact>,
 }
@@ -109,6 +112,12 @@ pub struct Civilization {
     pub progress: [f64; 6],
     pub blueprints: Vec<Blueprint>,
     pub aliases: Vec<String>,
+    /// Where each known identity last spoke from. The player sees only the names.
+    #[serde(default)]
+    contacts: BTreeMap<String, Star>,
+    /// The last turn on which it explained its plan.
+    #[serde(default)]
+    pub plan_turn: u32,
     pub facts: BTreeMap<Star, Fact>,
     pub standing: Vec<StandingOrder>,
     /// Standing orders whose news is still travelling: when they act, and which.
@@ -189,7 +198,7 @@ impl Game {
                 places[h].world = Some(World { owner: k, development: rules.start_development, limit: None, forts: 0, active: 0, supplied: true });
                 list.push(Civilization {
                     alive: true, died: None, homeless: None, last_supplied: 0, energy: rules.start_energy, income: 0.0, legacy: 0.0, legacy_last: 0.0, capital: Some(Star(h as u16)), tech: [0; 6], progress: [0.0; 6],
-                    blueprints: vec![], aliases: vec![], facts: BTreeMap::new(), standing: vec![], armed: vec![], sleep: None, events: vec![], evidence: vec![Evidence::default(); stars], found: vec![false; stars],
+                    blueprints: vec![], aliases: vec![], contacts: BTreeMap::new(), plan_turn: 0, facts: BTreeMap::new(), standing: vec![], armed: vec![], sleep: None, events: vec![], evidence: vec![Evidence::default(); stars], found: vec![false; stars],
                     pointed: vec![], craft_no: 0, signal_no: 0,
                 });
             }

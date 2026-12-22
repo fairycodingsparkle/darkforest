@@ -56,6 +56,8 @@ export function Watch({ game, token, host }: { game: PublicGame; token?: string;
   const talk = conversation(data.turns, turn).filter(m => all || agents.includes(m.from) || (m.toCiv != null && agents.includes(m.toCiv)))
   const moments = data.turns.slice(0, turn + 1).flatMap(t => t.log.filter(l => isKey(l.kind) && (all || [l.civ, l.target].some(c => c != null && agents.includes(c)) || l.kind === 'end')).map(l => ({ turn: t.turn, l }))).reverse()
   const now = h.log.filter(l => all || [l.civ, l.target].some(c => c != null && agents.includes(c)))
+  // Agents need not explain every turn, so show the latest plan and when it was written.
+  const plan = (n: number) => { for (let t = turn; t > 0; t--) { const text = data.turns[t].civs[n].intent; if (text) return { turn: t, text } } }
   const say = (l: TurnRecord['log'][number]) => <>{l.civ != null && <Civ name={name(l.civ)} color={color(l.civ)} />} {l.text}{l.target != null && <> (<Civ name={name(l.target)} color={color(l.target)} />)</>}</>
   const sel = selected ? at2(selected) : undefined
 
@@ -72,7 +74,7 @@ export function Watch({ game, token, host }: { game: PublicGame; token?: string;
               {(c.alive || c.orders.length > 0) && <>
                 <p className="quiet">{c.worlds} world{c.worlds !== 1 && 's'}, {c.development} active development, {c.energy} energy</p>
                 <p className="quiet">{Object.entries(c.tech).filter(([, l]) => (l ?? 0) > 0).map(([f, l]) => `${f} ${l}`).join(', ').replace(/^./, x => x.toUpperCase()) || 'No research yet'}</p>
-                {turn > 0 && <>{c.intent && <p className="intent">{c.intent}</p>}<ul className="orders" aria-label={`Orders on turn ${turn}`}>{c.orders.length ? c.orders.map((o, i) => <li key={i}>{describe(o)}</li>) : <li className="quiet">No orders</li>}</ul></>}
+                {turn > 0 && <>{plan(n) && <p className="intent">{plan(n)!.text}{plan(n)!.turn < turn && <span className="quiet"> (turn {plan(n)!.turn})</span>}</p>}<ul className="orders" aria-label={`Orders on turn ${turn}`}>{c.orders.length ? c.orders.map((o, i) => <li key={i}>{describe(o)}</li>) : <li className="quiet">No orders</li>}</ul></>}
               </>}
             </article>)
         })}
