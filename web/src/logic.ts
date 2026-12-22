@@ -5,6 +5,18 @@ export interface Reading { turn: number; heat: number; error: number }
 export const readings = (views: View[], star: string): Reading[] =>
   views.flatMap(v => { const s = v.survey.find(x => x.star === star); return s && s.error < 90 ? [{ turn: v.briefing.turn, heat: s.heat, error: s.error }] : [] })
 
+/** One star's light in a civilization's view. Positions and spread are in map units. */
+export interface Glow { id: string; x: number; y: number; light: number; spread: number; own: boolean; owner?: number; likely?: boolean }
+const USUAL = 8                                                 // heat of an ordinary world, to judge doubtful readings by
+/** A doubtful reading counts for less and spreads wider. A star nobody has read yet gives no light. */
+export const glows = (view: View, unit: number): Glow[] => [
+  ...view.briefing.worlds.map(w => ({ id: w.star, x: w.x * unit, y: w.y * unit, light: Math.max(1.5, w.heat), spread: 1.7, own: true })),
+  ...view.survey.filter(s => s.error < 90).map(s => ({ id: s.star, x: s.x * unit, y: s.y * unit, light: (Math.max(0, s.heat) * USUAL ** 2) / (USUAL ** 2 + s.error ** 2), spread: Math.min(6.5, 1.5 + 0.35 * s.error), own: false, likely: s.guess === 'likely' })),
+]
+/** The heat every star really gives off. */
+export const trueGlows = (now: TurnRecord, stars: Replay['stars'], unit: number): Glow[] =>
+  Object.entries(stars).map(([id, [x, y]]) => ({ id, x: x * unit, y: y * unit, light: now.heat[id] ?? 0, spread: 1.35, own: false, owner: now.worlds[id]?.owner }))
+
 export const wedges = (events: GameEvent[]) => events.flatMap(e => (e.bearing != null && e.star && e.bearing_error ? [{ star: e.star, bearing: e.bearing, sd: e.bearing_error }] : []))
 
 export function describe(o: Order): string {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Replay, TurnRecord, View } from './api'
-import { conversation, describe, palette, readings } from './logic'
+import { conversation, describe, glows, palette, readings } from './logic'
 
 test('messages show who really received them', () => {
   const say = (star: string | undefined, arrives?: number) => ({ kind: 'speak', text: '', civ: 0, star, arrives, message: { identity: 'Vesper#1', text: 'hi', to_everyone: !star, terms: false } })
@@ -19,4 +19,14 @@ test('readings skip turns without evidence, and orders read as sentences', () =>
   const v = [99, 2].map((error, i) => ({ briefing: { turn: i + 1 }, survey: [{ star: 'S001', heat: 3, error }] })) as unknown as View[]
   expect(readings(v, 'S001')).toEqual([{ turn: 2, heat: 3, error: 2 }])
   expect(describe({ do: 'launch', cargo: 'weapon', to: 'S007', speed: 'fast', via: 'S002' })).toBe('Launch a weapon to S007, fast speed via S002')
+})
+
+test('a doubtful reading gives less light and spreads wider, and an unread star gives none', () => {
+  const star = (id: string, heat: number, error: number) => ({ star: id, x: 1, y: 2, heat, error })
+  const [own, sure, unsure, cold, ...rest] = glows({ briefing: { worlds: [{ star: 'S000', x: 0, y: 0, heat: 5 }] }, survey: [star('S001', 10, 0.5), star('S002', 10, 8), star('S003', -4, 2), star('S004', 0, 99)] } as unknown as View, 6)
+  expect(own.own && !sure.own && rest.length === 0).toBe(true)
+  expect([sure.x, sure.y]).toEqual([6, 12])
+  expect(unsure.light).toBeLessThan(sure.light)
+  expect(unsure.spread).toBeGreaterThan(sure.spread)
+  expect(cold.light).toBe(0)
 })
