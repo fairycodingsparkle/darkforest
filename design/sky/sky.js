@@ -39,7 +39,7 @@ export function population(seed, P) {
     if (k < .005) { T = 3700 + 1400 * r(); L = 10 ** (1.1 + 1.6 * r() ** 1.6); }              // red giants
     else { if (k < .05) m = Math.min(5, r() ** (-1 / 3.5));   // massive stars die young, so the old disc has few
       [L, T] = dwarf(m); L *= .8 + .5 * r(); }
-    add([(r() * 2 - 1) * tx * far, (r() * 2 - 1) * ty * far, D - far], L, T, far, far * PC);
+    add([P.eye[0] + (r() * 2 - 1) * tx * far, P.eye[1] + (r() * 2 - 1) * ty * far, D - far], L, T, far, far * PC);
   }
   const near = (d, a, b, c) => { const n = Math.hypot(a, b, c); return [C[0] + a / n * d, C[1] + b / n * d, C[2] + c / n * d]; };
   for (let i = 0; i < 5200; i++) {                // the cluster: dense heart, wide skirts
@@ -160,6 +160,8 @@ export async function createSky(canvas, report = () => {}, opts = {}) {
   let rate = 2;                       // bands of 8 rows a millisecond, learned as it goes
   const field = {
     P, bakeMs: 0, busyMs: 0, gpuMs: 0, get frame() { return dirty ? 0 : frame; }, get stars() { return stars; }, get rate() { return rate; }, get rows() { return Math.ceil(canvas.height / 8); }, device, grid,
+    /** Point the telescope: (x, y) light-turns from the middle of the cloud. */
+    aim(x, y) { P.eye = [x, y, P.eye[2]]; P.look = [x, y, 0]; },
     async rebuild() { if (stockKey !== (stockKey = JSON.stringify([P.seed, P.src, P.blue, P.eye, P.tanv, P.limit]))) restock(); await bake(); frame = 0; }, resize, touch() { dirty = true; },
     draw(more = true) {
       const e = device.createCommandEncoder(), H8 = Math.ceil(canvas.height / 8); let rows = 0;
