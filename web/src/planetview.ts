@@ -1,4 +1,4 @@
-import { compile, FLUX, GLOW, NOISE, rowsOf, see, type Sight } from './gl'
+import { FLUX, GLOW, NOISE, rowsOf, see, type Program, type Sight } from './gl'
 import { DESERT, GIANT, HAZE, ICE, LAVA, NEPTUNE, OCEAN, ROCK, systemOf } from './planets'
 import type { Sun } from './stars'
 
@@ -54,9 +54,8 @@ void main() {
   o = sum * body.w;
 }`
 
-export function createPlanets(gl: WebGL2RenderingContext) {
-  const program = compile(gl, VERT, FRAG)
-  if (!program) return null
+export const PLANETS: [string, string] = [VERT, FRAG]
+export function createPlanets(gl: WebGL2RenderingContext, program: Program) {
   const rows = rowsOf(gl, [4, 4, 4, 3])
   return {
     set(stars: { x: number; y: number; sun: Sun }[]) {
