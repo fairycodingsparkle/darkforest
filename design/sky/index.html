@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark Forest: the sky</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050506; overflow: hidden; color: #d8d4cc; font: 13px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #info { position: fixed; left: 20px; bottom: 16px; font-variant-numeric: tabular-nums; opacity: .7; text-shadow: 0 0 6px #000; }
+</style>
+<canvas id="c"></canvas>
+<div id="info">Opening the shutter</div>
+<script type="module">
+  import { createSky } from "./sky.js";
+  const c = document.getElementById("c"), info = document.getElementById("info"), q = new URLSearchParams(location.search), STACK = +(q.get("n") ?? 128);
+  const fit = () => { const w = Math.round(innerWidth * devicePixelRatio), h = Math.round(innerHeight * devicePixelRatio); if (c.width === w && c.height === h) return false; c.width = w; c.height = h; return true; };
+  try {
+    fit(); const sky = window.sky = await createSky(c, (k, m) => { info.textContent = m; }, { grid: q.has("grid") ? [1, .625, .375].map(k => k * q.get("grid")) : undefined });
+    if (!sky) throw new Error("This view needs WebGPU.");
+    for (const [k, v] of q) if (k in sky.P) sky.P[k] = v.includes(",") ? v.split(",").map(Number) : +v;
+    await sky.rebuild(); sky.resize();
+    let running = false;                          // no frames are asked for once the picture is finished
+    const tick = () => {
+      if (fit()) sky.resize();
+      const go = sky.frame < STACK; sky.draw(go);
+      info.textContent = `${sky.frame} exposures stacked${go ? "" : ", done"}`;
+      if (go) requestAnimationFrame(tick); else running = false;
+    };
+    const wake = window.wake = () => { if (!running) { running = true; requestAnimationFrame(tick); } };
+    addEventListener("resize", wake); wake();
+    window.tint = p => { Object.assign(sky.P, p); sky.draw(false); };
+    window.go = async (p, n = STACK) => { Object.assign(sky.P, p); await sky.rebuild(); wake(); while (running) await new Promise(r => setTimeout(r, 50)); return { bake: Math.round(sky.bakeMs), busy: Math.round(sky.busyMs), stars: sky.stars, gpuMs: +sky.gpuMs.toFixed(2), rowsPerMs: +sky.rate.toFixed(2), fullFrameMs: +(sky.rows / sky.rate).toFixed(1) }; };
+  } catch (e) { console.error(e); info.textContent = e.message; }
+</script>
+</html>
