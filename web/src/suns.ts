@@ -1,6 +1,6 @@
-import { compile, FLUX, GLOW, NOISE, rowsOf, see, type Sight } from './gl'
+import { compile, FLUX, GLOW, NOISE, rowsOf, see, weave, type Sight } from './gl'
 import { systemOf } from './planets'
-import { createPlanets } from './planetview'
+import { createPlanets, PLANETS } from './planetview'
 import { BANDS, BELT_BACK, BELT_FRONT, FLARE, PATCHES, PLAIN, PULSAR, RING, SHELL, SOOT, SPOTTED, sunOf, WIND, type Sun } from './stars'
 
 const REACH = 3.1                                               // how far past its radius a star may draw, belt included
@@ -25,7 +25,7 @@ ${GLOW}
 float granules(vec3 p) {                                        // bright cells of rising gas, with dark lanes where it sinks
   vec3 i = floor(p), f = fract(p); float a = 9., b = 9.;
   for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) {
-    vec3 g = vec3(x, y, z), c = i + g; float d = length(g + .15 + .7 * vec3(hash(c), hash(c + 71.), hash(c + 137.)) - f);
+    vec3 g = vec3(x, y, z); float d = length(g + .15 + .7 * hash3(i + g) - f);
     if (d < a) { b = a; a = d; } else if (d < b) b = d;
   }
   return smoothstep(.02, .42, b - a) - .55 * a;
@@ -121,9 +121,11 @@ void main() {
 }`
 
 
-export function createSuns(gl: WebGL2RenderingContext) {
-  const discs = compile(gl, VERT, FRAG), points = compile(gl, POINT_V, POINT_F), planets = createPlanets(gl)
-  if (!discs || !points || !planets) return null
+export async function createSuns(gl: WebGL2RenderingContext) {
+  const programs = await compile(gl, [[VERT, FRAG], [POINT_V, POINT_F], PLANETS])
+  if (!programs) return null
+  weave(gl)
+  const [discs, points] = programs, planets = createPlanets(gl, programs[2])
   const rows = rowsOf(gl, [4, 4, 2])
   return {
     /** Small stars go last, so that a giant never hides its neighbor. One star alone can have a belt around it. */

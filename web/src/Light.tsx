@@ -53,15 +53,15 @@ void main() {
 export interface Camera { x: number; y: number; zoom: number }
 /** A world light is timed from, and how much later it counts while it is new. */
 type World = [x: number, y: number, late: number]
-interface Field { place(stars: { id: string; x: number; y: number }[]): void; draw(data: Float32Array, stars: number, worlds: World[] | undefined, size: number, unit: number, camera: Camera, clock: number): void; free(): void }
+interface Field { place(stars: { id: string; x: number; y: number }[]): void; draw(data: Float32Array, stars: number, worlds: World[] | undefined, size: number, unit: number, camera: Camera, clock: number): void }
 
 /** Light adds up in a float texture, and a second pass prints it with the noise that counting photons really has. */
-function createField(canvas: HTMLCanvasElement): Field | null {
+async function createField(canvas: HTMLCanvasElement): Promise<Field | null> {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false })
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null
-  const splat = compile(gl, SPLAT_V, SPLAT_F), print = compile(gl, PRINT_V, PRINT_F)
-  const suns = createSuns(gl)
-  if (!splat || !print || !suns) return null
+  const [programs, suns] = await Promise.all([compile(gl, [[SPLAT_V, SPLAT_F], [PRINT_V, PRINT_F]]), createSuns(gl)])
+  if (!programs || !suns) return null
+  const [splat, print] = programs
   const quads = gl.createVertexArray(), empty = gl.createVertexArray(), buffer = gl.createBuffer(), sum = gl.createTexture(), target = gl.createFramebuffer()
   gl.bindVertexArray(quads); gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, BAND * 4, i * 12); gl.vertexAttribDivisor(i, 1) }
@@ -93,7 +93,6 @@ function createField(canvas: HTMLCanvasElement): Field | null {
       gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3)
       suns.draw({ perUnit: [scale / w, scale / h], mid, pxPerUnit: scale / 2, unit, worlds, dpr, clock })
     },
-    free() { gl.getExtension('WEBGL_lose_context')?.loseContext() },
   }
 }
 
@@ -112,13 +111,12 @@ export function Light({ view, record, places, camera, size, unit, eyes, color, o
   useEffect(() => {
     const canvas = document.createElement('canvas'), el = box.current!
     el.append(canvas)
-    const field = createField(canvas)
-    onReady(!!field)
-    if (!field) return () => canvas.remove()
+    let field: Field | null = null, placed: Parameters<Field['place']>[0] = []
+    onReady(false)                                              // the plain map shows until the sky has compiled
     const calm = matchMedia('(prefers-reduced-motion: reduce)'), css = getComputedStyle(el)
     let now = new Map<string, number[]>(), from = now, to = now, start = 0, frame = 0
     let worlds = new Map<string, World>(), was = worlds, next = worlds, blind = false, clock = 0, left = 0, due = 0        // planets move on as turns pass
-    const paint = () => { if (canvas.width && canvas.height) field.draw(new Float32Array([...now.values()].flat()), now.size, blind || worlds.size ? [...worlds.values()] : undefined, size, unit, aim.current, clock) }
+    const paint = () => { if (field && canvas.width && canvas.height) field.draw(new Float32Array([...now.values()].flat()), now.size, blind || worlds.size ? [...worlds.values()] : undefined, size, unit, aim.current, clock) }
     const settle = () => { now = to; clock = due; worlds = new Map([...next].filter(([, w]) => w[2] === 0)); paint() }
     const tick = (t: number) => {
       const k = Math.min(1, (t - start) / EASE), e = k * k * (3 - 2 * k), late = Math.max(0, (k - 0.55) / 0.45)
@@ -149,12 +147,14 @@ export function Light({ view, record, places, camera, size, unit, eyes, color, o
       if (calm.matches || !from.size) { cancelAnimationFrame(frame); frame = 0; settle(); return }
       start = performance.now(); if (!frame) frame = requestAnimationFrame(tick)
     }
-    place.current = places => { field.place(Object.entries(places).map(([id, [x, y]]) => ({ id, x: x * unit, y: y * unit }))); if (!frame) paint() }
+    place.current = places => { placed = Object.entries(places).map(([id, [x, y]]) => ({ id, x: x * unit, y: y * unit })); field?.place(placed); if (!frame) paint() }
     const resize = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(el.clientWidth * d); canvas.height = Math.round(el.clientHeight * d); paint() })
     resize.observe(el)
     const lost = () => onReady(false)
     canvas.addEventListener('webglcontextlost', lost)
-    return () => { canvas.removeEventListener('webglcontextlost', lost); resize.disconnect(); cancelAnimationFrame(frame); show.current = () => {}; place.current = () => {}; field.free(); canvas.remove() }
+    let gone = false
+    void createField(canvas).then(made => { if (gone || !made) return; field = made; made.place(placed); paint(); onReady(true) })
+    return () => { gone = true; canvas.removeEventListener('webglcontextlost', lost); resize.disconnect(); cancelAnimationFrame(frame); show.current = () => {}; place.current = () => {}; canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove() }
   }, [size, unit, onReady])
   useEffect(() => place.current(places), [places, size, unit, onReady])
   useEffect(() => show.current(light, color, eyes, record.turn), [light, color, eyes, record.turn, size, unit, onReady])
