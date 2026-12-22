@@ -1,4 +1,4 @@
-use darkforest::{bots::{self, Style}, engine::{Game, light, rules::*, types::*}};
+use darkforest::{bots::{self, Style}, engine::{Craft, Game, light, rules::*, types::*}};
 use rand::{RngExt, seq::IndexedRandom};
 use std::collections::BTreeMap;
 
@@ -314,7 +314,7 @@ fn speech_identities_blueprints_and_certified_readings() {
     ids.dedup();
     assert_eq!(ids.len(), 3, "the same name from two speakers carries two tags");
     assert!(g.briefing(0).identities.iter().all(|i| ids.contains(&i.as_str())));
-    assert_eq!(g.next_cost(1, Field::Industry), Some(30.0), "three copies still give one 25% discount");
+    assert_eq!(g.next_cost(1, Field::Industry), Some(20.0), "three copies still give one 50% discount");
     assert!(g.civs[1].facts[&a].inhabited, "a certified reading becomes knowledge");
     assert!(g.check(0, &sub(&g, vec![Order::Speak(Speech { to: Some(b), text: "x".into(), blueprints: vec![Field::Weapons], ..Default::default() })])).is_err(), "only completed levels");
     for bad in ["", " x", "a#b", "line\nbreak"] {
@@ -439,4 +439,97 @@ fn malformed_submissions_are_refused() {
     for (o, n) in [(Order::Ping { star: Star(9999), from: None }, "far"), (launch(Cargo::Probe, home(&g, 0), Speed::Fast), "self")] {
         assert!(g.check(0, &sub(&g, vec![o])).is_err(), "{n}");
     }
+}
+
+/// A craft between 1 and 1.5 light-turns away is seen two turns after it was there, not one.
+#[test]
+fn spotted_craft_are_old_news() {
+    let mut near = 0;
+    for i in 0..40 {
+        let mut g = game(&format!("spot{i}"), 8);
+        let (a, b) = (home(&g, 0), home(&g, 1));
+        go(&mut g, vec![(0, vec![launch(Cargo::Weapon, b, Speed::Slow)])]);
+        for _ in 0..40 {
+            go(&mut g, vec![]);
+            for e in g.civs[1].events.iter().filter(|e| e.kind == Kind::CraftSpotted) {
+                let seen: u32 = e.text.split("on turn ").nth(1).unwrap().split(',').next().unwrap().parse().unwrap();
+                let c = Craft { no: 1, owner: 0, cargo: Cargo::Weapon, from: a, via: None, to: b, speed: Speed::Slow, launched: 1, arrives: 99, weapons: 0 };
+                let (x, y, _) = g.position(&c, seen - 1);
+                let s = &g.stars[e.star.unwrap().i()];
+                let d = (s.x - x).hypot(s.y - y);
+                assert!(g.turn >= seen + light(d), "seen {d} away on turn {seen}, reported on turn {}", g.turn);
+                near += (d > 1.0) as u32;
+            }
+        }
+    }
+    assert!(near > 5, "only {near} sightings beyond one light-turn");
+}
+
+#[test]
+fn replies_reach_the_writer_without_revealing_where() {
+    let mut g = game("reply", 8);
+    let (a, b) = (home(&g, 0), home(&g, 1));
+    let say = |s: Speech| vec![Order::Speak(s)];
+    go(&mut g, vec![(0, say(Speech { to: Some(b), text: "hello".into(), alias: Some("Vesper".into()), ..Default::default() }))]);
+    let who = g.identity(0, "Vesper");
+    let answer = Speech { reply_to: Some(who.clone()), text: "hello yourself".into(), alias: Some("Moss".into()), ..Default::default() };
+    assert!(g.check(1, &sub(&g, say(answer.clone()))).is_err(), "not before the message arrives");
+    while !has(&g, 1, Kind::Message) {
+        go(&mut g, vec![]);
+    }
+    assert_eq!(g.briefing(1).contacts, [who.clone()]);
+    let quote = &g.check(1, &sub(&g, say(answer.clone()))).unwrap()[0];
+    assert!(quote.arrives.is_none() && quote.at == Some(b), "the price list must not give the distance away");
+    assert!(g.check(1, &sub(&g, say(Speech { to: Some(a), ..answer.clone() }))).is_err());
+    // The address survives a save.
+    g = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+    let sent = g.turn;
+    go(&mut g, vec![(1, say(answer))]);
+    while !has(&g, 0, Kind::Message) {
+        go(&mut g, vec![]);
+        assert!(g.turn < 60);
+    }
+    assert_eq!(g.turn - 1, sent + g.delay(a, b));
+    assert_eq!(g.briefing(0).contacts, [g.identity(1, "Moss")]);
+
+    // A caller to everyone can be answered too, and a relay passes replies on.
+    let r = empty_near(&g, a, 0);
+    go(&mut g, vec![(0, vec![launch(Cargo::Relay, r, Speed::Fast)])]);
+    while g.briefing(0).relays.is_empty() {
+        go(&mut g, vec![]);
+    }
+    go(&mut g, vec![(0, say(Speech { to: Some(b), relay: Some(r), text: "psst".into(), alias: Some("Veil".into()), ..Default::default() })), (2, say(Speech { text: "all".into(), alias: Some("Crier".into()), ..Default::default() }))]);
+    let (veil, crier) = (g.identity(0, "Veil"), g.identity(2, "Crier"));
+    while !(g.briefing(1).contacts.contains(&veil) && g.briefing(1).contacts.contains(&crier)) {
+        go(&mut g, vec![]);
+        assert!(g.turn < 95);
+    }
+    let to = |w: &String| Order::Speak(Speech { reply_to: Some(w.clone()), text: format!("to {w}"), ..Default::default() });
+    go(&mut g, vec![(1, vec![to(&veil), to(&crier)])]);
+    let (mut x, mut y) = (false, false);
+    while !g.over() && !(x && y) {
+        go(&mut g, vec![]);
+        x |= has(&g, 0, Kind::Message);
+        y |= has(&g, 2, Kind::Message);
+    }
+    assert!(x && y);
+}
+
+#[test]
+fn monuments_and_wide_blueprints() {
+    let mut g = game("mon", 8);
+    let a = home(&g, 0);
+    let mut plain = g.clone();
+    let rec = go(&mut g, vec![(0, vec![Order::Monument { world: a, energy: 500 }])]);
+    let calm = go(&mut plain, vec![]);
+    assert!((g.civs[0].legacy - plain.civs[0].legacy - 5.0).abs() < 1e-9 && (rec.heat[&a] - calm.heat[&a] - 250.0).abs() < 0.2);
+    assert!(g.check(0, &sub(&g, vec![Order::Monument { world: home(&g, 1), energy: 5 }])).is_err());
+    // A blueprint covers every level up to its own.
+    g.civs[1].tech[Field::Shielding.i()] = 3;
+    go(&mut g, vec![(1, vec![Order::Speak(Speech { to: Some(a), text: "gift".into(), blueprints: vec![Field::Shielding], ..Default::default() })])]);
+    while !has(&g, 0, Kind::Message) {
+        go(&mut g, vec![]);
+    }
+    let cost = |g: &Game, l| { let mut g = g.clone(); g.civs[0].tech[Field::Shielding.i()] = l; g.next_cost(0, Field::Shielding).unwrap() };
+    assert_eq!([0, 1, 2, 3].map(|l| cost(&g, l)), [20.0, 40.0, 60.0, 160.0]);
 }

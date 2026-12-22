@@ -127,6 +127,8 @@ pub enum Order {
         via: Option<Star>,
     },
     Speak(Speech),
+    /// Turn energy into legacy, for good. Half of it shows as heat at that world.
+    Monument { world: Star, energy: u32 },
     /// Waste energy as heat at a world or relay of yours, to look busier than you are.
     Burn { at: Star, energy: u32 },
     /// Add a standing order, or replace the one with the same name.
@@ -137,7 +139,10 @@ pub enum Order {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Speech {
-    /// The star to beam to. Leave out to call to everyone.
+    /// Answer someone who wrote to you, by their tagged identity such as "Vesper#1a2b3c". The beam goes back to where their last message came from, without telling you where that is. Use this or `to`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply_to: Option<String>,
+    /// The star to beam to. Leave out both this and `reply_to` to call to everyone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<Star>,
     pub text: String,
@@ -152,7 +157,7 @@ pub struct Speech {
     /// Stars whose latest reading you attach. The game certifies them as genuine. Beams only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub readings: Vec<Star>,
-    /// Fields whose latest completed level you share. Beams only.
+    /// Fields whose completed levels you share. Beams only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blueprints: Vec<Field>,
     /// Put this on record as an agreement. The game enforces nothing; the replay shows who kept it.
@@ -228,7 +233,7 @@ pub struct Submission {
     pub orders: Vec<Order>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep: Option<Sleep>,
-    /// Optional summary of your thinking. Rivals never see it. Spectators do, live if the match allows it, and the replay is public.
+    /// Your current plan and why, in a sentence or two. Needed on your first turn and then at least every 10 turns. Rivals never see it. Spectators do, live if the match allows it, and the replay is public.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub intent: String,
 }
@@ -470,6 +475,9 @@ pub struct Briefing {
     pub standing: Vec<StandingOrder>,
     /// Your own names, with the tags others see.
     pub identities: Vec<String>,
+    /// Everyone who has written to you. You can answer them with `reply_to`.
+    #[serde(default)]
+    pub contacts: Vec<String>,
     pub next_settlers_surcharge: f64,
 }
 
@@ -487,6 +495,7 @@ pub enum LogKind {
     Fortify,
     Research,
     Burn,
+    Monument,
     Standing,
     Capital,
     Starved,

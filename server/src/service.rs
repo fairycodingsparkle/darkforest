@@ -524,6 +524,9 @@ impl Service {
     }
 
     pub fn submit(&self, t: &Table, tok: Option<&str>, sub: Submission, dry_run: bool) -> Res<Accepted> {
+        self.accept(t, tok, sub, dry_run, true)
+    }
+    fn accept(&self, t: &Table, tok: Option<&str>, sub: Submission, dry_run: bool, explain: bool) -> Res<Accepted> {
         let mut m = t.lock();
         let civ = self.playing(&m, tok)?;
         let g = m.game.as_ref().unwrap();
@@ -531,6 +534,9 @@ impl Service {
             return fail(409, "turn_over", if sub.turn == g.turn { format!("Time for turn {} has run out.", g.turn) } else { format!("It is turn {}, not turn {}.", g.turn, sub.turn) });
         }
         let quotes = g.check(civ, &sub).map_err(|problems| Fail { status: 422, code: "invalid_orders", message: "The orders were refused. Nothing was changed.".into(), problems })?;
+        if explain && sub.intent.trim().is_empty() && g.plan_due(civ) {
+            return fail(422, "plan_needed", format!("Say what you are planning and why, in a sentence or two in \"intent\". It is needed on your first turn and at least every {} turns. Rivals never see it. Nothing was changed.", crate::engine::rules::PLAN_TURNS));
+        }
         let spent: f64 = quotes.iter().map(|q| q.energy).sum();
         let left = g.civs[civ].energy - spent;
         if !dry_run {
@@ -553,7 +559,7 @@ impl Service {
         };
         // Past the final turn, so that the match never waits for someone who is gone.
         let sleep = Some(Sleep { until: turns + 1, wake_on: vec![], wake_from: vec![] });
-        self.submit(t, tok, Submission { turn, sleep, ..Default::default() }, false).map(|_| ())
+        self.accept(t, tok, Submission { turn, sleep, ..Default::default() }, false, false).map(|_| ())
     }
 
     /// The stored briefing and survey for a turn, and whether that is the current one.

@@ -34,7 +34,10 @@ impl Server {
         let (s, b) = self.raw(path, tok, None);
         (s, serde_json::from_str(&b).unwrap_or(Value::String(b)))
     }
-    fn post(&self, path: &str, tok: Option<&str>, body: Value) -> (u16, Value) {
+    fn post(&self, path: &str, tok: Option<&str>, mut body: Value) -> (u16, Value) {
+        if path.contains("/orders") && body["intent"].as_str().is_none_or(str::is_empty) {
+            body["intent"] = "Testing.".into();
+        }
         let (s, b) = self.raw(path, tok, Some(&body.to_string()));
         (s, serde_json::from_str(&b).unwrap_or(Value::String(b)))
     }
@@ -271,5 +274,28 @@ fn a_match_ends_without_agents_who_left() {
     assert_eq!(s.post(&format!("{u}/leave"), Some(&seats[0]), json!({})).0, 200);
     let w = s.wait(&u, &seats[0], 0);
     assert_eq!(w["status"], "finished", "stuck on turn {}", w["turn"]);
+    s.close();
+}
+
+#[test]
+fn agents_explain_their_plans() {
+    let dir = temp();
+    let s = Server::open(&dir.path().join("a.db"));
+    let (u, _, seats) = s.start(json!({"agents": 1, "stars": 120}));
+    let (tok, orders) = (Some(seats[0].as_str()), format!("{u}/orders"));
+    let send = |t: u64, intent: &str| {
+        let (c, b) = s.raw(&orders, tok, Some(&json!({"turn": t, "intent": intent}).to_string()));
+        (c, serde_json::from_str::<Value>(&b).unwrap()["error"]["code"].as_str().unwrap_or("-").to_string())
+    };
+    assert_eq!(send(1, " "), (422, "plan_needed".into()));
+    assert!(s.get(&format!("{u}/briefing"), tok).1["briefing"]["urgent"].to_string().contains("intent"));
+    assert_eq!(send(1, "Grow quietly.").0, 200);
+    s.wait(&u, &seats[0], 1);
+    for t in 2..11 {
+        assert_eq!(send(t, "").0, 200, "turn {t}");
+        s.wait(&u, &seats[0], t);
+    }
+    assert_eq!(send(11, ""), (422, "plan_needed".into()));
+    assert_eq!(s.post(&format!("{u}/leave"), tok, json!({})).0, 200, "leaving needs no explanation");
     s.close();
 }

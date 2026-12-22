@@ -82,7 +82,7 @@ impl Game {
     pub fn next_cost(&self, civ: Civ, f: Field) -> Option<f64> {
         let c = &self.civs[civ];
         let level = c.tech[f.i()] + 1;
-        let off = if c.blueprints.iter().any(|b| b.field == f && b.level == level) { self.rules.blueprint_discount } else { 0.0 };
+        let off = if c.blueprints.iter().any(|b| b.field == f && b.level >= level) { self.rules.blueprint_discount } else { 0.0 };
         (level <= MAX_LEVEL).then_some(self.rules.research_cost * level as f64 * (1.0 - off))
     }
     pub(super) fn surcharge(&self, civ: Civ, planned: i32) -> f64 {
@@ -187,6 +187,13 @@ impl Game {
                 q
             }
             Order::Speak(s) => self.quote_speech(civ, s, plan)?,
+            Order::Monument { world, energy } => {
+                self.mine(civ, *world)?;
+                if *energy == 0 || *energy > 1_000_000 {
+                    return Err("Put at least 1 energy into a monument.".into());
+                }
+                shown(*energy as f64, Some(*world))
+            }
             Order::Burn { at, energy } => {
                 self.known(*at)?;
                 if self.mine(civ, *at).is_err() && !self.has_relay(civ, *at) {
@@ -231,6 +238,13 @@ impl Game {
                 return Err("You have used 50 names. Reuse one of them.".into());
             }
         }
+        if s.reply_to.is_some() && s.to.is_some() {
+            return Err("Use either to or reply_to, not both.".into());
+        }
+        if s.reply_to.as_ref().is_some_and(|who| !self.civs[civ].contacts.contains_key(who)) {
+            return Err("Nobody has written to you under that identity. Copy it with its tag.".into());
+        }
+        // A reply leaves from the capital unless told otherwise: picking the nearest world would hint at where it goes.
         let at = self.origin(civ, s.from, s.relay.or(s.to))?;
         if let Some(r) = s.relay
             && (!self.has_relay(civ, r) || s.from == Some(r)) {
@@ -239,14 +253,17 @@ impl Game {
         if s.readings.len() > 5 || s.blueprints.len() > 6 {
             return Err("Attach at most 5 readings.".into());
         }
-        match s.to {
-            Some(to) => {
-                self.known(to)?;
-                if self.owner(to) == Some(civ) {
-                    return Err("You need not beam to yourself.".into());
-                }
-                if s.relay == Some(to) {
-                    return Err("The relay must be at another star than the target.".into());
+        let beam = s.to.is_some() || s.reply_to.is_some();
+        match beam {
+            true => {
+                if let Some(to) = s.to {
+                    self.known(to)?;
+                    if self.owner(to) == Some(civ) {
+                        return Err("You need not beam to yourself.".into());
+                    }
+                    if s.relay == Some(to) {
+                        return Err("The relay must be at another star than the target.".into());
+                    }
                 }
                 plan.beams += 1;
                 if plan.beams > 5 {
@@ -259,7 +276,7 @@ impl Game {
                     return Err(format!("You have not completed any {f} level."));
                 }
             }
-            None => {
+            false => {
                 if !s.readings.is_empty() || !s.blueprints.is_empty() {
                     return Err("Only a beam to one star can carry readings or blueprints.".into());
                 }
@@ -268,9 +285,9 @@ impl Game {
                 }
             }
         }
-        let energy = if s.to.is_some() { self.rules.beam_cost } else { self.rules.hail_cost };
+        let energy = if beam { self.rules.beam_cost } else { self.rules.hail_cost };
         // Calling to everyone is bright: all of its energy shows, twice over.
-        let heat = if s.to.is_some() { self.waste(civ, energy) } else { 2.0 * energy };
+        let heat = if beam { self.waste(civ, energy) } else { 2.0 * energy };
         Ok(Quote { energy, heat, at: Some(s.relay.unwrap_or(at)), ..Default::default() })
     }
 
@@ -399,6 +416,10 @@ impl Game {
                 note(LogKind::Launch, Some(*to), format!("launches {}{cargo} from {from} to {to}", if *cargo == Cargo::Settlers { "" } else { "a " }));
             }
             Order::Speak(s) => self.speak(civ, s, q, label, log),
+            Order::Monument { world, energy } => {
+                self.civs[civ].legacy += *energy as f64 * self.rules.monument;
+                note(LogKind::Monument, Some(*world), format!("raises a monument at {world} with {energy} energy"));
+            }
             Order::Burn { at, energy } => {
                 note(LogKind::Burn, Some(*at), format!("burns {energy} energy at {at}"));
                 if remote {
@@ -427,9 +448,10 @@ impl Game {
             self.civs[civ].aliases.push(alias.clone());
         }
         let blueprints = s.blueprints.iter().map(|f| Blueprint { field: *f, level: self.civs[civ].tech[f.i()] }).filter(|b| b.level > 0).collect();
-        let message = Message { identity: self.identity(civ, &alias), text: s.text.clone(), to_everyone: s.to.is_none(), terms: s.terms, readings: s.readings.iter().filter_map(|x| self.reading(civ, *x)).collect(), blueprints };
+        let message = Message { identity: self.identity(civ, &alias), text: s.text.clone(), to_everyone: s.to.is_none() && s.reply_to.is_none(), terms: s.terms, readings: s.readings.iter().filter_map(|x| self.reading(civ, *x)).collect(), blueprints };
         // Through a relay, the words first travel to it, and everyone hears them from there.
         let source = q.at.unwrap();
+        let target = s.to.or_else(|| self.civs[civ].contacts.get(s.reply_to.as_ref()?).copied());
         let lead = match s.relay {
             Some(r) => {
                 let near = s.from.or_else(|| self.nearest(civ, r)).unwrap_or(r);
@@ -439,8 +461,8 @@ impl Game {
             }
             None => 0,
         };
-        log.push(Log { kind: LogKind::Speak, text: s.to.map_or_else(|| format!("calls to everyone from {source}"), |to| format!("beams {to} from {source}")), civ: Some(civ), star: s.to, target: None, message: Some(message.clone()), arrives: s.to.map(|to| t + lead + self.delay(source, to)) });
-        match s.to {
+        log.push(Log { kind: LogKind::Speak, text: target.map_or_else(|| format!("calls to everyone from {source}"), |to| format!("beams {to} from {source}")), civ: Some(civ), star: target, target: None, message: Some(message.clone()), arrives: target.map(|to| t + lead + self.delay(source, to)) });
+        match target {
             Some(to) => self.send(t + lead + self.delay(source, to), civ, source, to, SignalKind::Beam(message)),
             None => {
                 for other in 0..self.civs.len() {
@@ -451,7 +473,7 @@ impl Game {
                     let b = self.seen_from(near, source) + 12.0 * gauss(&mut self.rng(&format!("hail:{label}:{other}")));
                     let mut e = Event::new(Kind::Message, format!("A call to everyone, heard at {near}.")).at(near).from_bearing(b, 12);
                     e.message = Some(message.clone());
-                    self.mail.push(Mail { at: t + lead + self.delay(source, near), to: other, heard: Some(near), event: Some(e), fact: None });
+                    self.mail.push(Mail { at: t + lead + self.delay(source, near), to: other, heard: Some(near), origin: Some(source), event: Some(e), fact: None });
                 }
             }
         }

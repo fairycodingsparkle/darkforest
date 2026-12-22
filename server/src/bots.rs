@@ -72,6 +72,17 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
         }
     }
 
+    // Answer gifts with whatever the giver did not already have.
+    if matches!(style, Trader | Builder | Refuge) {
+        for m in b.events.iter().filter_map(|e| e.message.as_ref()).filter(|m| !m.blueprints.is_empty()).take(3) {
+            let gifts: Vec<Field> = Field::ALL.into_iter().filter(|f| b.tech[f].level > m.blueprints.iter().find(|p| p.field == *f).map_or(0, |p| p.level)).collect();
+            if !gifts.is_empty() && energy >= 5.0 {
+                orders.push(Order::Speak(Speech { reply_to: Some(m.identity.clone()), text: "Thank you. Here is what we know in return.".into(), alias: Some("Open Hand".into()), blueprints: gifts, ..Default::default() }));
+                energy -= rules.beam_cost;
+            }
+        }
+    }
+
     // Settle.
     let most = match style { Hermit => 4, Sprawler => 999, Refuge => 9, _ => 8 };
     let dry = b.worlds.iter().map(|w| w.matter).min().unwrap_or(0) < 30;
@@ -111,8 +122,14 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
             let e = (energy * 0.35).min((need - b.tech[&field].progress).max(1.0)).ceil().min(energy.floor());
             if e >= 1.0 {
                 orders.push(Order::Research { field, energy: e as u32 });
+                energy -= e;
             }
         }
+    }
+    // Near the end, what cannot pay back becomes legacy.
+    let keep = if left > 8 { 250.0 } else if left > 0 { 60.0 } else { 0.0 };
+    if left <= 25 && energy > keep + 1.0 && style != Hermit {
+        orders.push(Order::Monument { world: largest, energy: (energy - keep).floor() as u32 });
     }
     done(orders)
 }
