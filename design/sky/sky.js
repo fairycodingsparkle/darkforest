@@ -159,7 +159,7 @@ export async function createSky(canvas, report = () => {}, opts = {}) {
   const timer = device.features.has("timestamp-query") ? { set: device.createQuerySet({ type: "timestamp", count: 2 }), raw: device.createBuffer({ size: 16, usage: B.QUERY_RESOLVE | B.COPY_SRC }), out: device.createBuffer({ size: 16, usage: B.COPY_DST | B.MAP_READ }), free: true } : null;
   let rate = 2;                       // bands of 8 rows a millisecond, learned as it goes
   const field = {
-    P, bakeMs: 0, busyMs: 0, gpuMs: 0, get frame() { return frame; }, get stars() { return stars; }, get rate() { return rate; }, get rows() { return Math.ceil(canvas.height / 8); }, device, grid,
+    P, bakeMs: 0, busyMs: 0, gpuMs: 0, get frame() { return dirty ? 0 : frame; }, get stars() { return stars; }, get rate() { return rate; }, get rows() { return Math.ceil(canvas.height / 8); }, device, grid,
     async rebuild() { if (stockKey !== (stockKey = JSON.stringify([P.seed, P.src, P.blue, P.eye, P.tanv, P.limit]))) restock(); await bake(); frame = 0; }, resize, touch() { dirty = true; },
     draw(more = true) {
       const e = device.createCommandEncoder(), H8 = Math.ceil(canvas.height / 8); let rows = 0;
