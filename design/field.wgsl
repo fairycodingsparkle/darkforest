@@ -10,7 +10,7 @@ struct Scene {
 }
 const ROW = 262144u;                            // particles per dispatch row: 1024 workgroups of 256
 const FIXED = 4096.0;
-const LIGHT = 25.0;                             // distance light covers in a turn, as in engine.py
+const LIGHT = 25.0;                             // one light-turn in map units: multiply v3 positions by 25
 const TAU = 6.2831853;
 
 @group(0) @binding(0) var<uniform> S: Scene;

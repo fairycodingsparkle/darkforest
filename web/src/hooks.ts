@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, ApiError, type PublicGame, type Rules } from './api'
+import { api, ApiError, type PublicGame } from './api'
 
 export function useRoute(): string {
   const [hash, set] = useState(location.hash)
@@ -7,18 +7,6 @@ export function useRoute(): string {
   return hash.replace(/^#\/?/, '')
 }
 export const go = (path: string) => { location.hash = '/' + path }
-
-let rulesOnce: Promise<Rules> | undefined
-export function useRules(): Rules | null {
-  const [r, set] = useState<Rules | null>(null)
-  useEffect(() => {
-    let live = true, timer = 0
-    const load = () => (rulesOnce ??= api.rules()).then(x => { if (live) set(x) }, () => { rulesOnce = undefined; if (live) timer = window.setTimeout(load, 3000) })
-    load()
-    return () => { live = false; clearTimeout(timer) }
-  }, [])
-  return r
-}
 
 /** Follows a game's public state. The browser reconnects the stream by itself after a drop. */
 export function useGame(id: string) {

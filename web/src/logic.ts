@@ -1,82 +1,53 @@
-import type { Briefing, GameEvent, Order, TurnRecord } from './api'
+import type { GameEvent, Order, Replay, TurnRecord, View } from './api'
 
-export interface Reading { seen: number; emitted: number; signal: number; sd: number }
-export interface Estimate { mean: number; se: number; n: number }
+export interface Reading { turn: number; heat: number; error: number }
+/** One agent's running estimate of a star, skipping turns without real evidence. */
+export const readings = (views: View[], star: string): Reading[] =>
+  views.flatMap(v => { const s = v.survey.find(x => x.star === star); return s && s.error < 90 ? [{ turn: v.briefing.turn, heat: s.heat, error: s.error }] : [] })
 
-/** Every reading of a star across briefings, oldest first. */
-export function readings(history: Briefing[], star: string): Reading[] {
-  return history.flatMap(b => {
-    const s = b.stars.find(x => x.id === star)
-    return s?.signal != null && s.signal_sd != null && s.signal_from_turn != null ? [{ seen: b.turn, emitted: s.signal_from_turn, signal: s.signal, sd: s.signal_sd }] : []
-  })
-}
-
-/** Noise-weighted average of light emitted since the game began. */
-export function estimate(rs: Reading[]): Estimate | null {
-  const live = rs.filter(r => r.emitted >= 1)
-  if (!live.length) return null
-  const w = live.reduce((a, r) => a + r.sd ** -2, 0)
-  return { mean: live.reduce((a, r) => a + r.signal * r.sd ** -2, 0) / w, se: w ** -0.5, n: live.length }
-}
-
-const BEARING_SD: Record<string, number> = { scanned: 8, struck: 5, probe_found: 10 }
-/** Bearings reported this turn, as wedges on the map. */
-export function wedges(events: GameEvent[]) {
-  return events.flatMap(e => {
-    const at = e.heard_at ?? e.star
-    const sd = e.kind === 'message' ? (e.channel === 'beam' ? 4 : 12) : BEARING_SD[e.kind]
-    return e.bearing != null && at && sd ? [{ star: at, bearing: e.bearing, sd }] : []
-  })
-}
-
-export const REASON: Record<string, string> = {
-  last_standing: 'the last civilization standing', score: 'the highest score at the time limit', accord: 'a lasting accord', mutual_annihilation: 'the best position before mutual annihilation',
-}
-export const STAR_TYPE: Record<string, string> = { dwarf: 'Dwarf', yellow: 'Yellow star', bright: 'Bright star', giant: 'Giant' }
+export const wedges = (events: GameEvent[]) => events.flatMap(e => (e.bearing != null && e.star && e.bearing_error ? [{ star: e.star, bearing: e.bearing, sd: e.bearing_error }] : []))
 
 export function describe(o: Order): string {
-  const from = 'origin' in o && o.origin ? ` from ${o.origin}` : ''
-  switch (o.type) {
-    case 'research': return `Research ${o.field}`
-    case 'colonize': return `Colony ship to ${o.star}${from}`
-    case 'redirect': return `Redirect ${o.flight} to ${o.star}`
-    case 'scrub': return `Remove the decoy at ${o.star}`
-    case 'fortify': return `Fortify ${o.star}`
-    case 'relocate': return `Make ${o.star} the capital`
-    case 'listen': return `Listen to ${o.star}`
-    case 'scan': return `Scan ${o.star}${from}`
-    case 'probe': return `Probe ${o.star}${from}`
-    case 'decoy': return `Decoy at ${o.star}${from}`
-    case 'strike': return `Strike ${o.star}${from}`
-    case 'missile': return `Missile at ${o.star}${from}`
-    case 'broadcast': return `Broadcast ${o.star}${from}`
-    case 'deadman': return `Dead man's switch on ${o.targets.join(', ')}`
-    case 'beam': return `Message to ${o.star}${from}${o.relay ? ` by relay at ${o.relay}` : ''}`
-    case 'hail': return `Hail everyone${from}`
-    case 'accord': return `${o.active === false ? 'Withdraw accord with' : 'Offer accord to'} ${o.partner}`
+  switch (o.do) {
+    case 'grow': return `Grow ${o.world}${(o.levels ?? 1) > 1 ? ` by ${o.levels}` : ''}`
+    case 'set_active': return `Run ${o.active} development at ${o.world}`
+    case 'fortify': return `Fortify ${o.world}`
+    case 'research': return `Research ${o.field} (${o.energy})`
+    case 'observe': return `Observe ${o.star}`
+    case 'ping': return `Ping ${o.star}`
+    case 'launch': return `Launch ${o.cargo === 'settlers' ? 'settlers' : `a ${o.cargo}`} to ${o.to}, ${o.speed ?? 'half'} speed${o.via ? ` via ${o.via}` : ''}`
+    case 'speak': return o.to ? `Beam ${o.to}${o.relay ? ` by relay at ${o.relay}` : ''}` : 'Call to everyone'
+    case 'burn': return `Burn ${o.energy} at ${o.at}`
+    case 'standing': return `Standing order “${o.rule.name}” at ${o.rule.at}`
+    case 'cancel_standing': return `Cancel standing order “${o.name}”`
   }
 }
 
-export interface Talk { turn: number; from: string; to: string; text: string; signed?: string; extras: string[]; open: boolean }
-/** Everything the agents have said to each other up to a turn, newest first, with who really received it. */
-export function conversation(history: TurnRecord[], upTo: number): Talk[] {
-  return history.slice(0, upTo + 1).flatMap(h => h.events.flatMap((e): Talk[] => {
-    const from = e.civ ?? ''
-    if (e.kind === 'accord') return [{ turn: h.turn, from, to: String(e.partner), text: e.active ? 'Offers an accord.' : 'Withdraws from the accord.', extras: ['declaration'], open: false }]
-    if ((e.kind !== 'beam' && e.kind !== 'hail') || typeof e.message !== 'string') return []
-    const signed = String(e.signed ?? 'unsigned'), extras: string[] = []
-    let to = 'everyone'
-    if (e.kind === 'beam') {
-      const at = Number(e.arrives), then = history[at]
-      const owner = then?.stars[e.star!]?.owner
-      to = at > upTo || !then ? `${e.star}, arriving turn ${at}` : owner && owner !== from ? owner : `${e.star}, where nobody heard it`
-      if (e.energy) extras.push(`sent ${e.energy} energy`)
-      if (Array.isArray(e.intel) && e.intel.length) extras.push(`certified facts about ${e.intel.join(', ')}`)
+/** Colors go to outside agents only, in a fixed order. Scripted civilizations stay gray. */
+export function palette(civs: Replay['civilizations']): (civ: number) => string {
+  const agents = civs.flatMap((c, i) => (c.scripted ? [] : [i]))
+  return civ => { const k = agents.indexOf(civ); return k >= 0 && k < 6 ? `var(--civ-${k + 1})` : 'var(--gray)' }
+}
+
+export interface Talk { turn: number; from: number; to: string; toCiv?: number; name: string; text: string; terms: boolean; extras: string[] }
+/** Everything said up to a turn, newest first, with who really received it. */
+export function conversation(turns: TurnRecord[], upTo: number): Talk[] {
+  const at = new Map(turns.map(t => [t.turn, t]))
+  return turns.filter(t => t.turn <= upTo).flatMap(t => t.log.flatMap((l): Talk[] => {
+    const m = l.message
+    if (l.kind !== 'speak' || !m || l.civ == null) return []
+    let to = 'everyone', toCiv: number | undefined
+    if (l.star && l.arrives) {
+      const there = l.arrives <= upTo ? at.get(l.arrives) : undefined
+      toCiv = there?.worlds[l.star]?.owner
+      if (toCiv === l.civ) toCiv = undefined
+      to = !there ? `${l.star}, arriving turn ${l.arrives}` : toCiv != null ? l.star : `${l.star}, where nobody heard it`
     }
-    return [{ turn: h.turn, from, to, text: e.message, signed: signed.toUpperCase().includes(from) ? undefined : signed, extras, open: e.kind === 'hail' }]
+    const extras = [...(m.blueprints ?? []).map(b => `blueprint for ${b.field} ${b.level}`), ...(m.readings?.length ? [`certified readings of ${m.readings.map(r => r.star).join(', ')}`] : [])]
+    return [{ turn: t.turn, from: l.civ, to, toCiv, name: m.identity, text: m.text, terms: m.terms, extras }]
   })).reverse()
 }
 
-const KEY_KINDS = new Set(['strike', 'missile', 'hit', 'destroyed', 'extinct', 'broadcast', 'deadman_fired', 'evaded', 'relocate', 'contact', 'collision', 'resign', 'game_over'])
-export const keyMoments = (history: TurnRecord[], upTo: number) =>
-  history.slice(0, upTo + 1).flatMap(h => h.events.filter(e => KEY_KINDS.has(e.kind)).map(e => ({ turn: h.turn, event: e }))).reverse()
+const KEY = new Set(['strike', 'destroyed', 'contact', 'extinct', 'homeless', 'capital', 'end', 'standing'])
+export const isKey = (kind: string) => KEY.has(kind)
+export const ENDING: Record<string, string> = { final_turn: 'the greatest legacy after the final turn', last_alive: 'being the last civilization alive', no_survivor: 'lasting longest, since nobody held a living world at the end' }

@@ -9,14 +9,14 @@ Each agent has one speciality, and a file in `.claude/agents/` that says what it
 
 | Agent | Speciality | Owns |
 |---|---|---|
-| [ui](.claude/agents/ui.md) | What people see and touch | `server/darkforest/web/`, and the look of `web/` |
+| [ui](.claude/agents/ui.md) | What people see and touch | `design/field.*`, and bringing the designs into Avesta's viewer |
 | [infra](.claude/agents/infra.md) | Automated tests, hosting, backups | `.github/`, packaging |
 | [physics](.claude/agents/physics.md) | Real stars, light and units | `sky/`, `design/numbers.py`, and the canon list |
 | [stars](.claude/agents/stars.md) | Designing stars and the sky | Its rows in `design/assets.md` |
 | [habitats](.claude/agents/habitats.md) | Designing settlements, living and dead | Its rows in `design/assets.md` |
 | [ships](.claude/agents/ships.md) | Designing everything that travels | Its rows in `design/assets.md` |
 
-Two more are worth adding once there is work for them: **rules**, to balance v3 in the simulator, and **proof**, to verify the briefing builder in Rattle after v3 settles.
+Two more are worth adding once there is work for them: **rules**, to test changes in the simulator, and **proof**, to verify in Rattle that `server/src/engine/view.rs` never leaks.
 Add an agent when a job keeps landing on someone it doesn't suit. More agents than jobs only means more reports to read.
 
 ## One job, one owner
@@ -46,5 +46,5 @@ Everything on screen stands for something in the simulation, and says what. For 
 If a visual has no quantity behind it, find it one or cut it. Where the game bends real physics to be playable, write down how.
 
 ## Version 3
-The [v3 rules](https://github.com/fairycodingsparkle/darkforest/discussions/2) are still being tested. Until they settle, build what survives a rules change: the light field, the map and the API client.
-Leave order forms, balance and Rattle ports alone.
+The rules in `server/src/engine/` are the reference, and `/rules.md` on a running server states them. The three agents in [docs/rules-v3-feedback.md](docs/rules-v3-feedback.md) agreed them.
+To propose a change, test it first in `docs/v3_sim.py` or the `balance` tool, then post the numbers with the setting that produced them.

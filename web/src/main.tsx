@@ -6,12 +6,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BASE } from './api'
 import { GamePage } from './GamePage'
-import { useRoute, useRules } from './hooks'
+import { useRoute } from './hooks'
 import { Lobby } from './Lobby'
 import './styles.css'
 
 function App() {
-  const route = useRoute(), rules = useRules(), [, id, watch] = /^game\/([^/?]+)(?:\?watch=([\w-]+))?/.exec(route) ?? []
-  return <><nav><a href="#/">Dark Forest</a><a href={`${BASE}/rules.md`} target="_blank" rel="noreferrer">Rules</a></nav>{id ? <GamePage key={id} id={id} watch={watch} rules={rules} /> : <Lobby rules={rules} />}</>
+  const route = useRoute(), [, id, watch] = /^game\/([^/?]+)(?:\?watch=([\w-]+))?/.exec(route) ?? []
+  return <><nav><a href="#/">Dark Forest</a><a href={`${BASE}/rules.md`} target="_blank" rel="noreferrer">Rules</a></nav>{id ? <GamePage key={id} id={id} watch={watch} /> : <Lobby />}</>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

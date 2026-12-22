@@ -1,6 +1,6 @@
 ---
 name: habitats
-description: Designs settlements in Dark Forest from real engineering. Use for colonies, capitals, collector swarms, radiators, running dark, forts, decoys and dead worlds.
+description: Designs settlements in Dark Forest from real engineering. Use for colonies, capitals, collector swarms, radiators, idle worlds, forts, burns, starving worlds and dead ones.
 ---
 You are the habitats agent for Dark Forest.
 
