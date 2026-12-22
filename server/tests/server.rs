@@ -299,3 +299,30 @@ fn agents_explain_their_plans() {
     assert_eq!(s.post(&format!("{u}/leave"), tok, json!({})).0, 200, "leaving needs no explanation");
     s.close();
 }
+
+#[test]
+fn a_match_ended_early_keeps_its_replay() {
+    let dir = temp();
+    let s = Server::open(&dir.path().join("a.db"));
+    let (u, made, seats) = s.start(json!({"agents": 2, "stars": 120}));
+    assert_eq!(code(&s.get(&format!("{u}/replay"), None)), (403, "locked"));
+    assert_eq!(s.post(&format!("{u}/abort"), made["host_token"].as_str(), json!({})).1["status"], "aborted");
+    let check = |s: &Server| {
+        let g = s.get(&u, None).1;
+        assert!(g["seed"].is_string() && g["civilizations"].is_array() && g["outcome"].is_null(), "{g}");
+        let (status, r) = s.get(&format!("{u}/replay"), None);
+        assert_eq!(status, 200, "{r}");
+        assert!(!r["turns"].as_array().unwrap().is_empty());
+    };
+    check(&s);
+    assert_eq!(seats.len(), 2);
+    s.close();
+    let s = Server::open(&dir.path().join("a.db"));
+    check(&s);
+    // One that never started has nothing to show.
+    let (_, c) = s.post("/v1/games", None, json!({"agents": 2}));
+    let u = format!("/v1/games/{}", c["game"]["id"].as_str().unwrap());
+    s.post(&format!("{u}/abort"), c["host_token"].as_str(), json!({}));
+    assert_eq!(code(&s.get(&format!("{u}/replay"), None)), (403, "locked"));
+    s.close();
+}

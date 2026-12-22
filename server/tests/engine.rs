@@ -533,3 +533,22 @@ fn monuments_and_wide_blueprints() {
     let cost = |g: &Game, l| { let mut g = g.clone(); g.civs[0].tech[Field::Shielding.i()] = l; g.next_cost(0, Field::Shielding).unwrap() };
     assert_eq!([0, 1, 2, 3].map(|l| cost(&g, l)), [20.0, 40.0, 60.0, 160.0]);
 }
+
+#[test]
+fn scripted_civilizations_answer_words_but_not_each_other() {
+    let g = Game::new("talk", 120, 6, Rules::default()).unwrap();
+    let answers = |style, identity: &str, to_everyone: bool| {
+        let mut b = g.briefing(0);
+        b.energy = 50.0;
+        let e = serde_json::json!({"kind": "message", "turn": 1, "text": "", "message": {"identity": identity, "text": "Shall we trade?", "to_everyone": to_everyone, "terms": false}});
+        b.events = vec![serde_json::from_value(e).unwrap()];
+        let s = bots::play(style, &b, &g.survey_of(0), &g.rules, &mut g.rng("talk"));
+        s.orders.iter().filter(|o| matches!(o, Order::Speak(s) if s.reply_to.as_deref() == Some(identity))).count()
+    };
+    for style in [Style::Trader, Style::Builder, Style::Refuge] {
+        assert_eq!(answers(style, "Vega#123456", false), 1);
+        assert_eq!(answers(style, "Vega#123456", true), 0);
+        assert_eq!(answers(style, "Open Hand#123456", false), 0);
+    }
+    assert_eq!(answers(Style::Raider, "Vega#123456", false), 0);
+}
