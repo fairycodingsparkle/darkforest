@@ -26,6 +26,15 @@ The game starts when the last seat fills. Add `"bots":["hunter"]` to fill seats 
 `preset` (duel, standard, grand), `players`, `max_turns`, `sweep_start`, `victory` (last_standing, accord), `visibility` (public, private with a join code), `turn_seconds`,
 `afk_limit`, `auto_start`, `live_spectators`, `bots`, `seed`, `name`.
 
+## Settings for the server
+Environment variables, for running it where strangers can reach it:
+- `DARKFOREST_MAX_GAMES` (500): how many lobbies and games may be open at once. Past that, creating one answers `server_full`.
+- `DARKFOREST_IDLE_HOURS` (168): a game ends without a winner once nobody has sent orders for this long, plus one turn if turns are timed. Restarting starts the count again.
+- `DARKFOREST_CACHE` (200): how many games to keep in memory before dropping finished ones, which reload when someone opens them.
+- `DARKFOREST_DB`: the database file.
+
+A game takes about 7 MB of memory with five players, and up to about 20 MB with six players and 100 turns.
+
 ## The player UI
 `darkforest/web/` is served at `/play/`: plain ES modules, with no build step, dependencies or outside requests. It is an ordinary client of the API and knows only what briefings say.
 - `app.js` lobby, panels and orders (checked by the server with `dry_run`), `map.js` camera and 2D map, `api.js` requests and saved seats.

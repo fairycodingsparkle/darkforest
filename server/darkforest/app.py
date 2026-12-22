@@ -159,8 +159,8 @@ def create_app(db=None):
     @app.get("/v1/games", response_model=schemas.GameList, response_model_exclude_unset=True, tags=["lobby"], summary="List public games")
     async def games(status: Optional[Literal["lobby", "active", "finished"]] = None, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0, le=1_000_000)):
         rows = svc.db.execute("SELECT g.id, g.name, g.status, g.settings, g.created, count(s.seat) taken FROM games g LEFT JOIN seats s ON s.game=g.id "
-                              "WHERE json_extract(g.settings,'$.visibility')='public' AND g.status!='aborted' AND (?1 IS NULL OR g.status=?1) GROUP BY g.id ORDER BY g.created DESC LIMIT ?2 OFFSET ?3",
-                              (status, limit, offset)).fetchall()
+                              "WHERE json_extract(g.settings,'$.visibility')='public' AND g.status!='aborted' AND (:status IS NULL OR g.status=:status) GROUP BY g.id ORDER BY g.created DESC LIMIT :limit OFFSET :offset",
+                              {"status": status, "limit": limit, "offset": offset}).fetchall()
         from .service import iso
         return {"games": [{"id": r["id"], "name": r["name"], "status": r["status"], "seats_taken": r["taken"], "settings": json.loads(r["settings"]), "created": iso(r["created"])} for r in rows]}
 

@@ -154,6 +154,27 @@ def test_resign_and_live_spectator(api):
     assert r["status"] == "finished" and r["result"]["reason"] == "last_standing"
 
 
+def test_open_games_are_capped_and_abandoned_ones_end(tmp_path, monkeypatch):
+    monkeypatch.setenv("DARKFOREST_MAX_GAMES", "2"); monkeypatch.setenv("DARKFOREST_IDLE_HOURS", "1")
+    with TestClient(create_app(str(tmp_path / "c.db"))) as api:
+        (_, idle, _), (_, timed, _) = make(api), make(api, turn_seconds=7200)
+        assert code(api.post("/v1/games", json={})) == (503, "server_full")
+        svc = api.app.state.service
+        for t in svc.tables.values():
+            t.touched -= 2 * 3600                          # past the idle limit, but not past a two-hour turn as well
+        svc.tick()
+        assert api.get(idle).json()["status"] == "aborted" and api.get(timed).json()["status"] == "active"
+        assert api.post("/v1/games", json={}).status_code == 201 and code(api.post("/v1/games", json={})) == (503, "server_full")
+        late = next(t for t in svc.tables.values() if t.row["status"] == "lobby")
+        late.touched -= 2 * 3600
+        for n in "abc":
+            svc.sit(late, n)
+        svc.tick()
+        assert late.row["status"] == "active"              # time spent in the lobby is not idle play
+        svc.db.execute("UPDATE games SET rules='0'")       # games under older rules can't be loaded, so they stop counting
+        assert [api.post("/v1/games", json={}).status_code for _ in range(3)] == [201, 201, 503]
+
+
 def test_bot_exhibition_finishes_at_once(api):
     r = api.post("/v1/games", json={"preset": "grand", "bots": ["hunter", "expander", "turtle", "herald", "shade"]}).json()
     assert r["game"]["status"] == "finished"

@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import json
+import os
 import random
 import secrets
 import sqlite3
@@ -20,7 +21,11 @@ CREATE TABLE IF NOT EXISTS seats(game TEXT, seat INTEGER, name TEXT, token_hash 
 CREATE TABLE IF NOT EXISTS turns(game TEXT, turn INTEGER, orders TEXT, PRIMARY KEY(game, turn));
 CREATE TABLE IF NOT EXISTS pending(game TEXT, civ TEXT, orders TEXT, PRIMARY KEY(game, civ));
 """
-MAX_OPEN_GAMES, LOBBY_HOURS, CACHE = 500, 24, 200
+LOBBY_HOURS = 24
+
+
+def setting(name, default):
+    return int(os.environ.get("DARKFOREST_" + name, default))
 
 
 class GameError(Exception):
@@ -43,7 +48,7 @@ class Table:
         self.row, self.seats = dict(row), [dict(s) for s in seats]
         self.settings = json.loads(row["settings"])
         self.game, self.pending, self.views, self.bots, self.deadline, self.version = None, {}, {}, {}, None, 0
-        self.changed = asyncio.Event()
+        self.changed, self.touched = asyncio.Event(), time.time()
 
     @property
     def id(self):
@@ -69,6 +74,7 @@ class Service:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
         self.tables = {}
+        self.max_open, self.idle_hours, self.cache = setting("MAX_GAMES", 500), setting("IDLE_HOURS", 168), setting("CACHE", 200)
 
     # ---------- loading ----------
     def table(self, gid):
@@ -90,8 +96,8 @@ class Service:
             if row["status"] == "active":
                 t.pending = {r["civ"]: json.loads(r["orders"]) for r in self.db.execute("SELECT * FROM pending WHERE game=?", (gid,))}
                 self.set_deadline(t)
-        if len(self.tables) >= CACHE:
-            for k in [k for k, x in self.tables.items() if x.row["status"] in ("finished", "aborted")][:CACHE // 2]:
+        if len(self.tables) >= self.cache:
+            for k in [k for k, x in self.tables.items() if x.row["status"] in ("finished", "aborted")][:self.cache // 2]:
                 del self.tables[k]
         self.tables[gid] = t
         return t
@@ -115,7 +121,8 @@ class Service:
 
     # ---------- lobby ----------
     def create(self, name, settings, seed=None):
-        if self.db.execute("SELECT count(*) FROM games WHERE status IN ('lobby','active')").fetchone()[0] >= MAX_OPEN_GAMES:
+        # Games in progress under older rules can't be loaded, so they take no memory and don't count.
+        if self.db.execute("SELECT count(*) FROM games WHERE status='lobby' OR (status='active' AND rules=?)", (RULES_VERSION,)).fetchone()[0] >= self.max_open:
             raise GameError(503, "server_full", "Too many open games. Try again later.")
         gid, host = secrets.token_hex(6), "host_" + secrets.token_urlsafe(24)
         spec = "spec_" + secrets.token_urlsafe(24) if settings["live_spectators"] else None
@@ -151,6 +158,7 @@ class Service:
         civs = CODENAMES[:len(t.seats)]
         random.SystemRandom().shuffle(civs)
         t.row.update(status="active", started=time.time())
+        t.touched = time.time()
         for s, civ in zip(t.seats, civs):
             s["civ"] = civ
         with self.db:
@@ -193,6 +201,7 @@ class Service:
         if errs:
             raise GameError(422, "invalid_orders", "The orders were rejected. Nothing was changed.", errs)
         if not dry_run:
+            t.touched = time.time()
             self.store(t, s["civ"], sub)
             if s["misses"] or s["autopilot"]:
                 self.presence(s, 0, 0)
@@ -255,7 +264,7 @@ class Service:
                 t.bump()
 
     def tick(self):
-        """Enforce turn deadlines and clear out stale lobbies."""
+        """Enforce turn deadlines and clear out stale lobbies and abandoned games."""
         now = time.time()
         for t in list(self.tables.values()):
             if t.deadline and now >= t.deadline:
@@ -263,6 +272,8 @@ class Service:
                     n = s["misses"] + 1
                     self.presence(s, n, int(n >= t.settings["afk_limit"]))
                 self.advance(t, force=True)
+            if t.row["status"] == "active" and now - t.touched > self.idle_hours * 3600 + (t.settings["turn_seconds"] or 0):
+                self.abort(t)
         for r in self.db.execute("SELECT id FROM games WHERE status='lobby' AND created<?", (now - LOBBY_HOURS * 3600,)).fetchall():
             self.abort(self.table(r["id"]))
 
