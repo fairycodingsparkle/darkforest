@@ -35,11 +35,11 @@ export function AgentModule({ n, data, turn, color, state, onStar }: { n: number
   return (
     <Module id={`agent-${name}`} className={c.alive ? 'agent' : 'agent gone'} title={<Civ name={name} color={color} />}
       aside={<>{state && <span className={`state ${state.split(' ')[0].toLowerCase()}`}>{state}</span>}<span className="place" title={`Number ${place} of ${h.civs.length} by legacy`}>#{place}</span><b className="score" title="Legacy">{c.alive ? Math.round(c.legacy) : 'extinct'}</b></>}>
+      {turn > 0 && plan && <button className="plan" aria-expanded={whole} title={whole ? 'Show less' : 'Show all of it'} onClick={() => setWhole(!whole)}>{plan.turn < turn && <span className="quiet">T{plan.turn} </span>}{plan.text}</button>}
       {c.alive && <>
         <dl className="tiles"><Tile icon="worlds" label="Worlds" value={c.worlds} was={before?.worlds} /><Tile icon="development" label="Active dev" value={c.development} was={before?.development} /><Tile icon="energy" label="Energy" value={c.energy} was={before?.energy} /></dl>
-        <ul className="tech" aria-label="Research">{FIELDS.map(f => <li key={f} className={c.tech[f] ? '' : 'none'} title={`${f.replace(/^./, x => x.toUpperCase())} ${c.tech[f] ?? 0}`}><Icon name={f} label={f} />{c.tech[f] ?? 0}</li>)}</ul>
+        {FIELDS.some(f => c.tech[f]) && <ul className="tech" aria-label="Research">{FIELDS.filter(f => c.tech[f]).map(f => <li key={f} title={`${f.replace(/^./, x => x.toUpperCase())} ${c.tech[f] ?? 0}`}><Icon name={f} label={f} />{c.tech[f] ?? 0}</li>)}</ul>}
       </>}
-      {turn > 0 && plan && <button className="plan" aria-expanded={whole} title={whole ? 'Show less' : 'Show all of it'} onClick={() => setWhole(!whole)}>{plan.turn < turn && <span className="quiet">T{plan.turn} </span>}{plan.text}</button>}
       {turn > 0 && c.orders.length > 0 && <dl className="orders" aria-label={`Orders on turn ${turn}`}>{acts(c.orders).map(([verb, all]) => <div key={verb}><dt>{verb}</dt><dd>{all.map((a, i) => a.star
         ? <button key={i} className={a.hostile ? 'star-id hostile' : 'star-id'} title={a.full} onClick={() => onStar(a.star!)}>{a.text}</button> : <span key={i} title={a.full}>{a.text}</span>)}</dd></div>)}</dl>}
     </Module>)
@@ -107,6 +107,6 @@ export function Timeline({ turn, last, playing, live, following, marks, onPlay, 
 /** What the marks on the map mean, shown and not explained. */
 export function Key({ lit, view, colors }: { lit: boolean; view: boolean; colors: string[] }) {
   const items: [string, string][] = !lit ? [['dot agent', 'Agent'], ['dot', 'Scripted'], ['ring', 'Capital']]
-    : view ? [['glow read', 'Heat it reads'], ['glow likely', 'Suspected life'], ['ages', 'Older news'], ['dot missed', 'Missed rival']] : [['glow', 'Heat'], ['land', 'Territory'], ['mark', 'Capital'], ['spent', 'Spent']]
+    : view ? [['glow read', 'Heat it reads'], ['glow likely', 'Suspected life'], ['ages', 'Older news'], ['dot missed', 'Missed rival']] : [['glow', 'Heat'], ['land', 'Territory'], ['mark', 'Capital'], ['shell', 'News, at light speed']]
   return <ul className="legend" style={{ '--one': colors[0], '--two': colors[1] ?? colors[0], '--three': colors[2] ?? colors[0] } as CSSProperties}>{items.map(([k, label]) => <li key={k}><i className={k} aria-hidden="true" />{label}</li>)}</ul>
 }

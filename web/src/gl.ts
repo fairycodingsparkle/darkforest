@@ -21,7 +21,8 @@ mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }`
 /** Where the view is, and from which worlds. Without `worlds`, everything is seen alike. */
 export interface Sight { perUnit: [number, number]; mid: [number, number]; pxPerUnit: number; unit?: number; dpr?: number; worlds?: number[][]; /** Seconds, for a star's surface. */ time?: number; /** Turns, for a planet's orbit. */ clock?: number; belt?: number }
 
-const SIDE = 64, CLOTH = 1                                      // how wide the block of random numbers is, and the texture slot it stays in
+const SIDE = 64                                                 // how wide the block of random numbers is
+export const CLOTH = 1                                          // the texture slot the random numbers stay in
 /** Anything drawn with `NOISE` needs this first. */
 export function weave(gl: WebGL2RenderingContext) {
   const hash = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) & 255 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Order, Replay, TurnRecord, View } from './api'
-import { acts, conversation, describe, glows, palette, readings, standing } from './logic'
+import { acts, conversation, describe, glows, lightOf, palette, readings, standing, voiceAt } from './logic'
 
 test('messages show who really received them', () => {
   const say = (star: string | undefined, arrives?: number) => ({ kind: 'speak', text: '', civ: 0, star, arrives, message: { identity: 'Vesper#1', text: 'hi', to_everyone: !star, terms: false } })
@@ -37,4 +37,14 @@ test('orders are grouped by what they do, and the dead rank below the living', (
   expect(all[1][1][0]).toMatchObject({ star: 'S007', hostile: true })
   const civs = [{ alive: true, legacy: 5 }, { alive: false, legacy: 90 }, { alive: true, legacy: 9 }] as TurnRecord['civs']
   expect([0, 1, 2].map(n => standing(civs, n))).toEqual([2, 3, 1])
+})
+
+test('a voice is a message first, then a loss, then a changed mind, and an agent’s own view hears only itself', () => {
+  const civs = [{ name: 'A' }, { name: 'B' }, { name: 'S', scripted: 'raider' }] as Replay['civilizations']
+  const turn = (n: number, intents: string[], log: object[] = []) => ({ turn: n, log, worlds: {}, civs: intents.map(intent => ({ intent })) })
+  const turns = [turn(0, ['', '', '']), turn(1, ['Hide. 1 worlds.', 'Expand.', 'x']), turn(2, ['Hide. 2 worlds.', 'Expand.', 'y'], [{ kind: 'destroyed', civ: 2, target: 1, star: 'S009' }]), turn(3, ['Hide. 3 worlds.', 'Expand.', 'z'], [{ kind: 'speak', civ: 0, message: { text: 'Hello' } }])] as unknown as TurnRecord[]
+  expect(voiceAt(turns, civs, 3, null)).toEqual({ turn: 3, civ: 0, kind: 'said', text: 'Hello' })
+  expect(voiceAt(turns, civs, 2, null)).toMatchObject({ civ: 1, kind: 'fell', text: 'loses S009.' })
+  expect(voiceAt(turns, civs, 2, 0)).toMatchObject({ turn: 1, civ: 0, kind: 'thought' })
+  expect(lightOf(turns, 3)).toMatchObject([{ star: 'S009', turn: 2, civ: 1 }])
 })

@@ -43,7 +43,7 @@ export function Galaxy({ size, stars, lit, flights = [], effects = [], wedges = 
   const svg = useRef<SVGSVGElement>(null), now = useRef(camera), held = useRef<{ x: number; y: number; from: Camera; moved: boolean } | null>(null)
   const dragged = useRef(false)                                 // letting go after a drag is not a click
   now.current = camera
-  const side = (size + pad * 2) / camera.zoom, z = camera.zoom ** -0.85        // marks and names grow more slowly than the map
+  const side = (size + pad * 2) / camera.zoom, z = camera.zoom ** -0.85 * Math.min(1.5, (size + pad * 2) / 116)     // marks and names stay readable on any size of galaxy, and grow more slowly than the map
   const inside = !!lit && camera.zoom >= 9                      // near enough to see planets, which marks would cover
   const close = camera.zoom >= 2.2                              // far out, only capitals and the star you point at are named
   const perUnit = () => { const b = svg.current!.getBoundingClientRect(); return Math.min(b.width, b.height) / ((size + pad * 2) / now.current.zoom) }

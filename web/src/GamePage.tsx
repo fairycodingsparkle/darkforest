@@ -4,7 +4,6 @@ import { Copy, Countdown, Problem } from './bits'
 import { useAction, useGame } from './hooks'
 import { Icon } from './icons'
 import { ENDING } from './logic'
-import { Nebula } from './Nebula'
 import { Watch } from './Watch'
 
 export function GamePage({ id, watch }: { id: string; watch?: string }) {
@@ -18,7 +17,7 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
   if (game.status === 'lobby') return <>{banner}<Room game={game} keys={keys} /></>
   if (game.status === 'finished') {
     const o = game.outcome!, w = game.civilizations![o.winner]
-    return <Watch game={game} title={<><Nebula match={id} /><div className="title"><h1><Icon name="crown" />{w.name} wins</h1><p>{ENDING[o.ending]}{w.scripted && ' · scripted'} · {game.stars} stars</p></div></>} />
+    return <Watch game={game} title={<div className="title"><h1><Icon name="crown" />{w.name} wins</h1><p>{ENDING[o.ending]}{w.scripted && ' · scripted'} · {game.stars} stars</p></div>} />
   }
   if (keys.spectator) return <>{banner}<Watch game={game} token={keys.spectator} host={keys.host} title={<div className="title"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}{game.deadline && <> · <Countdown until={game.deadline} /></>}</p></div>}
     tools={<div className="tools"><Copy text={`${location.origin}${location.pathname}#/game/${id}?watch=${keys.spectator}`} label="Copy watch link" hidden />{keys.host && <EndGame id={id} host={keys.host} />}</div>} /></>
