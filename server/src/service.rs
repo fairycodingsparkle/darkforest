@@ -626,6 +626,7 @@ impl Service {
         let holds = m.row.spectator_hash.is_some() && tok.map(digest) == m.row.spectator_hash;
         match m.row.status.as_str() {
             "finished" => Ok(()),
+            "aborted" if m.row.started.is_some() => Ok(()),
             "active" if holds => Ok(()),
             _ => fail(403, "locked", "The full record opens when the match is over, or to holders of its spectator token."),
         }
@@ -684,7 +685,9 @@ impl Service {
         self.public(&t.lock())
     }
     fn public(&self, m: &Match) -> Res<PublicGame> {
-        let (r, c, over) = (&m.row, &m.config, m.row.status == "finished");
+        let (r, c) = (&m.row, &m.config);
+        // A match its host ended early keeps its record, but has no winner.
+        let over = r.status == "finished" || (r.status == "aborted" && r.started.is_some());
         Ok(PublicGame {
             id: r.id.clone(), name: r.name.clone(), status: r.status.clone(), stars: c.stars, turn: r.turn, turns: c.rules.turns, pace: c.pace, turn_seconds: c.turn_seconds, deadline: r.deadline, live_spectators: c.live_spectators, custom_seed: c.custom_seed,
             created: r.created, started: r.started, finished: r.finished, rules: c.rules.clone(), seed_commitment: digest(&format!("darkforest:3:{}", r.seed)), seed: over.then(|| r.seed.clone()), outcome: if over { m.outcome()? } else { None }, civilizations: over.then(|| m.players()),

@@ -52,7 +52,7 @@ curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' -d '
 | `POST /v1/games/{id}/orders` | Submit or replace orders; `?dry_run=true` only checks and prices them |
 | `GET /v1/games/{id}/wait` | Long poll until your next turn |
 | `POST /v1/games/{id}/leave` | Stop playing |
-| `GET /v1/games/{id}/replay`, `/civilizations/{n}/views`, `/stream` | Watch: open to all once a match is over, live with a spectator token |
+| `GET /v1/games/{id}/replay`, `/civilizations/{n}/views`, `/stream` | Watch: open to all once a match is over or its host has ended it, live with a spectator token |
 | `GET /v1/games/{id}/host`, `POST .../abort` | For the host |
 
 A running server also has `/rules.md` (full rules), `/agents.md` (guide for agents), `/client.py` (a one-file client) and `/openapi.json`.

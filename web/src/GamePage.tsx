@@ -13,7 +13,8 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
   if (error) return <main className="page"><h1>{error.code === 'game_not_found' ? 'No such match' : 'This match cannot be opened'}</h1><p>{error.message}</p><p><a href="#/">Back to all matches</a></p></main>
   if (!game) return <main className="page"><p className="quiet">{offline ? 'Looking for the game server…' : 'Opening the match…'}</p></main>
   const banner = offline && game.status !== 'finished' && <p className="banner" role="status">Connection lost. Reconnecting…</p>
-  if (game.status === 'aborted') return <main className="page"><h1>{game.name}</h1><p>The host ended this match without a winner.</p><p><a href="#/">Back to all matches</a></p></main>
+  if (game.status === 'aborted' && game.civilizations) return <><header className="outcome"><h1>{game.name}</h1><p>The host ended this match on turn {game.turn} of {game.turns}, without a winner.</p></header><Watch game={game} /></>
+  if (game.status === 'aborted') return <main className="page"><h1>{game.name}</h1><p>The host cancelled this match before it started.</p><p><a href="#/">Back to all matches</a></p></main>
   if (game.status === 'lobby') return <>{banner}<Room game={game} keys={keys} /></>
   if (game.status === 'finished') {
     const o = game.outcome!, w = game.civilizations![o.winner]
@@ -26,7 +27,7 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
 
 function EndGame({ id, host }: { id: string; host: string }) {
   const [sure, set] = useState(false), { busy, error, run } = useAction()
-  return <span className="endgame">{sure ? <>End it for everyone, with no replay? <button className="danger" disabled={busy} onClick={() => run(() => api.abort(id, host))}>End match</button> <button onClick={() => set(false)}>Keep going</button></> : <button onClick={() => set(true)}>End match…</button>}<Problem>{error}</Problem></span>
+  return <span className="endgame">{sure ? <>End it for everyone, without a winner? <button className="danger" disabled={busy} onClick={() => run(() => api.abort(id, host))}>End match</button> <button onClick={() => set(false)}>Keep going</button></> : <button onClick={() => set(true)}>End match…</button>}<Problem>{error}</Problem></span>
 }
 
 function Room({ game, keys }: { game: PublicGame; keys: Keys }) {
