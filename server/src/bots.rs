@@ -25,6 +25,9 @@ impl Style {
     pub const ALL: [Style; 6] = [Style::Hermit, Style::Builder, Style::Sprawler, Style::Raider, Style::Trader, Style::Refuge];
 }
 
+/// The name every scripted civilization speaks under.
+const ALIAS: &str = "Open Hand";
+
 pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &mut ChaCha8Rng) -> Submission {
     use Style::*;
     let (t, left) = (b.turn, b.turns - b.turn);
@@ -66,20 +69,30 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
         let known: Vec<&StarView> = survey.iter().filter(|s| s.guess == Guess::Likely).collect();
         if !known.is_empty() {
             let s = known[r.random_range(0..known.len())];
-            let gifts = Field::ALL.into_iter().filter(|f| b.tech[f].level > 0).collect();
-            orders.push(Order::Speak(Speech { to: Some(s.star), text: "We share what we have learned and ask for nothing now. Share with us, and we will know you as a friend.".into(), alias: Some("Open Hand".into()), blueprints: gifts, ..Default::default() }));
-            energy -= rules.beam_cost;
+            let gifts: Vec<Field> = Field::ALL.into_iter().filter(|f| b.tech[f].level > 0).collect();
+            if !gifts.is_empty() {
+                orders.push(Order::Speak(Speech { to: Some(s.star), text: "We share what we have learned and ask for nothing now. Share with us, and we will know you as a friend.".into(), alias: Some(ALIAS.into()), blueprints: gifts, ..Default::default() }));
+                energy -= rules.beam_cost;
+            }
         }
     }
 
-    // Answer gifts with whatever the giver did not already have.
+    // Answer gifts with whatever the giver did not already have, and bare words with what an answer would take.
+    // Bare words from another scripted civilization get no answer, or two of them would talk forever.
     if matches!(style, Trader | Builder | Refuge) {
         for m in b.events.iter().filter_map(|e| e.message.as_ref()).filter(|m| !m.blueprints.is_empty()).take(3) {
             let gifts: Vec<Field> = Field::ALL.into_iter().filter(|f| b.tech[f].level > m.blueprints.iter().find(|p| p.field == *f).map_or(0, |p| p.level)).collect();
             if !gifts.is_empty() && energy >= 5.0 {
-                orders.push(Order::Speak(Speech { reply_to: Some(m.identity.clone()), text: "Thank you. Here is what we know in return.".into(), alias: Some("Open Hand".into()), blueprints: gifts, ..Default::default() }));
+                orders.push(Order::Speak(Speech { reply_to: Some(m.identity.clone()), text: "Thank you. Here is what we know in return.".into(), alias: Some(ALIAS.into()), blueprints: gifts, ..Default::default() }));
                 energy -= rules.beam_cost;
             }
+        }
+        let words = |m: &&Message| m.blueprints.is_empty() && !m.to_everyone && m.identity.split('#').next() != Some(ALIAS);
+        if let Some(m) = b.events.iter().filter_map(|e| e.message.as_ref()).find(words)
+            && energy >= 5.0
+        {
+            orders.push(Order::Speak(Speech { reply_to: Some(m.identity.clone()), text: "We hear you. We trade in blueprints, not in words: send us one, and we will answer with what we know that you do not.".into(), alias: Some(ALIAS.into()), ..Default::default() }));
+            energy -= rules.beam_cost;
         }
     }
 
