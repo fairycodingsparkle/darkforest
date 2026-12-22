@@ -3,6 +3,7 @@ import { api, BASE, keysFor, saveKeys, type HostView, type Keys, type PublicGame
 import { Copy, Countdown, Problem } from './bits'
 import { useAction, useGame } from './hooks'
 import { ENDING } from './logic'
+import { Nebula } from './Nebula'
 import { Watch } from './Watch'
 
 export function GamePage({ id, watch }: { id: string; watch?: string }) {
@@ -15,7 +16,7 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
   if (game.status === 'lobby') return <>{banner}<Room game={game} keys={keys} /></>
   if (game.status === 'finished') {
     const o = game.outcome!, w = game.civilizations![o.winner]
-    return <><header className="outcome"><h1>{w.name} wins</h1><p>By {ENDING[o.ending]}.{w.scripted && ' It was a scripted civilization.'}</p></header><Watch game={game} /></>
+    return <><header className="outcome result"><Nebula match={id} /><h1>{w.name} wins</h1><p>By {ENDING[o.ending]}.{w.scripted && ' It was a scripted civilization.'}</p></header><Watch game={game} /></>
   }
   if (keys.spectator) return <>{banner}<header className="outcome"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}.{game.deadline && <> <Countdown until={game.deadline} />.</>}</p>
     <div className="tools"><Copy text={`${location.origin}${location.pathname}#/game/${id}?watch=${keys.spectator}`} label="Copy watch link" hidden />{keys.host && <EndGame id={id} host={keys.host} />}</div></header><Watch game={game} token={keys.spectator} host={keys.host} /></>

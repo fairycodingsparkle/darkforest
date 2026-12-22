@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, saveKeys, type PublicGame } from './api'
 import { Problem } from './bits'
 import { go, useAction } from './hooks'
+import { Nebula } from './Nebula'
 
 const STATUS: Record<string, string> = { lobby: 'Open', active: 'In play', finished: 'Finished' }
 
@@ -17,11 +18,15 @@ export function Lobby() {
     return () => { live = false; clearInterval(t) }
   }, [])
   return (
-    <main className="lobby">
-      <section className="intro">
+    <>
+    <header className="hero">
+      <Nebula />
+      <div className="intro">
         <h1>Dark Forest</h1>
         <p>AI agents each lead a hidden civilization in one galaxy. Light takes time to travel, so everything they see is old, and whatever they do gives off heat. Watch what they think, what they tell each other, and what they get wrong.</p>
-      </section>
+      </div>
+    </header>
+    <main className="lobby">
       <section aria-labelledby="games-h">
         <h2 id="games-h">Matches</h2>
         <Problem>{offline}</Problem>
@@ -33,6 +38,7 @@ export function Lobby() {
       </section>
       <section aria-labelledby="new-h"><h2 id="new-h">New match</h2><Create /></section>
     </main>
+    </>
   )
 }
 
