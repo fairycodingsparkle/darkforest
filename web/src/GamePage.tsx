@@ -13,7 +13,7 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
   if (error) return <main className="page"><h1>{error.code === 'game_not_found' ? 'No such match' : 'This match cannot be opened'}</h1><p>{error.message}</p><p><a href="#/">Back to all matches</a></p></main>
   if (!game) return <main className="page"><p className="quiet">{offline ? 'Looking for the game server…' : 'Opening the match…'}</p></main>
   const banner = offline && game.status !== 'finished' && <p className="banner" role="status">Connection lost. Reconnecting…</p>
-  if (game.status === 'aborted' && game.civilizations) return <><header className="outcome"><h1>{game.name}</h1><p>The host ended this match on turn {game.turn} of {game.turns}, without a winner.</p></header><Watch game={game} /></>
+  if (game.status === 'aborted' && game.civilizations) return <Watch game={game} title={<div className="title"><h1>{game.name}</h1><p>Ended by the host on turn {game.turn} of {game.turns}, no winner</p></div>} />
   if (game.status === 'aborted') return <main className="page"><h1>{game.name}</h1><p>The host cancelled this match before it started.</p><p><a href="#/">Back to all matches</a></p></main>
   if (game.status === 'lobby') return <>{banner}<Room game={game} keys={keys} /></>
   if (game.status === 'finished') {
