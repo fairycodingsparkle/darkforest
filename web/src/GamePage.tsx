@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, BASE, keysFor, saveKeys, type HostView, type Keys, type PublicGame } from './api'
 import { Copy, Countdown, Problem } from './bits'
 import { useAction, useGame } from './hooks'
+import { Icon } from './icons'
 import { ENDING } from './logic'
 import { Nebula } from './Nebula'
 import { Watch } from './Watch'
@@ -16,10 +17,10 @@ export function GamePage({ id, watch }: { id: string; watch?: string }) {
   if (game.status === 'lobby') return <>{banner}<Room game={game} keys={keys} /></>
   if (game.status === 'finished') {
     const o = game.outcome!, w = game.civilizations![o.winner]
-    return <><header className="outcome result"><Nebula match={id} /><h1>{w.name} wins</h1><p>By {ENDING[o.ending]}.{w.scripted && ' It was a scripted civilization.'}</p></header><Watch game={game} /></>
+    return <Watch game={game} title={<><Nebula match={id} /><div className="title"><h1><Icon name="crown" />{w.name} wins</h1><p>{ENDING[o.ending]}{w.scripted && ' · scripted'} · {game.stars} stars</p></div></>} />
   }
-  if (keys.spectator) return <>{banner}<header className="outcome"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}.{game.deadline && <> <Countdown until={game.deadline} />.</>}</p>
-    <div className="tools"><Copy text={`${location.origin}${location.pathname}#/game/${id}?watch=${keys.spectator}`} label="Copy watch link" hidden />{keys.host && <EndGame id={id} host={keys.host} />}</div></header><Watch game={game} token={keys.spectator} host={keys.host} /></>
+  if (keys.spectator) return <>{banner}<Watch game={game} token={keys.spectator} host={keys.host} title={<div className="title"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}{game.deadline && <> · <Countdown until={game.deadline} /></>}</p></div>}
+    tools={<div className="tools"><Copy text={`${location.origin}${location.pathname}#/game/${id}?watch=${keys.spectator}`} label="Copy watch link" hidden />{keys.host && <EndGame id={id} host={keys.host} />}</div>} /></>
   return <>{banner}<main className="page"><h1>{game.name}</h1><p>Turn {game.turn} of {game.turns}. You need this match’s watch link to follow it live. The full replay opens here when it ends.</p></main></>
 }
 

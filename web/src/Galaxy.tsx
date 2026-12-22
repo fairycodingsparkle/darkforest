@@ -76,7 +76,7 @@ export function Galaxy({ size, stars, lit, flights = [], effects = [], wedges = 
         {rings && [1, 2, 3, 4].map(k => (
           <g key={k} className="ring">
             <circle cx={rings.x} cy={Y(rings.y)} r={k * rings.step} />
-            {[-1, 1].map(side => { const ly = Y(rings.y) + side * k * rings.step; return ly > -3 && ly < size + 3 && <text key={side} x={rings.x} y={ly - 0.6}>{k} light-turn{k > 1 && 's'}</text> })}
+            <text x={rings.x} y={Y(rings.y) + (Y(rings.y) > size / 2 ? -1 : 1) * k * rings.step - 0.6}>{k} light-turn{k > 1 && 's'}</text>
           </g>
         ))}
         {wedges.map((w, i) => {
