@@ -1,0 +1,50 @@
+{
+  "name": "Second light",
+  "seeds": [
+    "survey-1",
+    "survey-2",
+    "survey-3",
+    "survey-4",
+    "survey-5",
+    "survey-6",
+    "survey-7",
+    "survey-8",
+    "survey-9",
+    "survey-10",
+    "survey-11",
+    "survey-12",
+    "survey-13",
+    "survey-14",
+    "survey-15",
+    "survey-16"
+  ],
+  "rotations": 2,
+  "stars": 24,
+  "rules": {
+    "turns": 10
+  },
+  "limits": {
+    "calls": 18,
+    "attempts": 2,
+    "timeout": 180,
+    "memory_chars": 160,
+    "input_bytes": 4200,
+    "max_tokens": 80
+  },
+  "players": [
+    {
+      "name": "Mistral Nemo",
+      "model": "mistral-nemo:12b",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "json_mode": true,
+      "mode": "choices"
+    },
+    {
+      "name": "Llama 3.1",
+      "model": "llama3.1:8b",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "json_mode": true,
+      "mode": "choices"
+    }
+  ]
+}

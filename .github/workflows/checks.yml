@@ -67,6 +67,8 @@ jobs:
             target/release/balance 4 --seed 5000 --stars 576 --civs 48
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate paired samples across all map sizes
+        run: python3 experiments/density.py "$RUNNER_TEMP/density" --run 2
       - name: Run the weekly scripted exhibition
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
