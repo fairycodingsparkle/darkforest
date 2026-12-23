@@ -7,7 +7,7 @@ import { Deck } from './Watch'
 import { HeatChart } from './charts'
 import { Copy } from './bits'
 import { describe, readings } from './logic'
-import { advisers, type Adviser, challenge, challengeLink, daily, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
+import { advisers, type Adviser, challenge, challengeLink, daily, debrief, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
 import './practice.css'
 
 const K = 6
@@ -20,7 +20,7 @@ type Session = { save: Save; state: Snapshot; past: View[] }
 export default function Practice({ url }: { url: string }) {
   const [engine, ready] = useState<Engine>()
   const [session, setSession] = useState<Session>()
-  const [replay, watch] = useState(false)
+  const [replay, watch] = useState<{ turn: number; star?: string }>()
   const [error, fail] = useState('')
   const [resume, store] = useState(saved)
   const [temporary, warn] = useState(false)
@@ -39,7 +39,7 @@ export default function Practice({ url }: { url: string }) {
       const state = move ? engine.play(save.history.length + 1, move) : engine.start(save)
       const next = move ? { ...save, history: [...save.history, move] } : save
       const past = move && session && 'view' in session.state ? [...session.past, session.state.view] : engine.past()
-      setSession({ state, save: next, past }); store(next); watch(false); fail(''); confirm(false)
+      setSession({ state, save: next, past }); store(next); watch(undefined); fail(''); confirm(false)
       try { localStorage.setItem(slot, JSON.stringify(next)); warn(false) } catch { warn(true) }
     } catch (e) { fail(explain(e)) }
   }
@@ -78,20 +78,42 @@ export default function Practice({ url }: { url: string }) {
   const undo = () => run({ ...save, history: save.history.slice(0, -1) })
   if ('replay' in state) {
     const data = state.replay, game = data.game, o = game.outcome!
-    if (replay) return <LocalViews.Provider value={state.views}><Deck data={data} game={game}
-      title={<h1>Practice replay</h1>} tools={<button onClick={() => watch(false)}>Results</button>} /></LocalViews.Provider>
+    if (replay) return <LocalViews.Provider value={state.views}><Deck data={data} game={game} initialScene={replay}
+      title={<h1>Practice replay</h1>} tools={<button onClick={() => watch(undefined)}>Results</button>} /></LocalViews.Provider>
     return <main className="training setup"><div><p className="overline">{save.seed} / Turn {o.last_turn}</p>
       <h1>{o.winner === 0 ? 'You won.' : data.civilizations[o.winner].name + ' won.'}</h1>
       <p>{o.qualified[0] ? 'Your civilization qualified.' : 'Your civilization did not qualify.'} You finished #{o.ranking.indexOf(0) + 1} with {fmt(o.legacy[0])} legacy.</p>
       {save.history.length < o.last_turn && <p>The remaining civilizations played on after your extinction on turn {save.history.length}.</p>}
-      <button className="primary" onClick={() => watch(true)}>Watch replay</button>
+      <button className="primary" onClick={() => watch({turn:0})}>Watch replay</button>
       <button onClick={undo}>Retry last decision</button> <button onClick={back}>New galaxy</button>
       <p><Copy label="Copy starting galaxy" text={challengeLink(new URL(location.href), save)} hidden manualFallback /></p>{note}
+      <Decisions data={data} save={save} watch={watch} retry={run} />
     </div><div className="console"><h2>Final standings</h2>
       {o.ranking.map((n, i) => <div className="standingRow" key={n}><span>{i + 1}. {data.civilizations[n].name}</span><span>{fmt(o.legacy[n])}{!o.qualified[n] && ' · out'}</span></div>)}
     </div></main>
   }
   return <>{note}<Table past={session.past} position={state} engine={engine} seed={save.seed} onPlay={orders => run(save, orders)} back={back} undo={undo} /></>
+}
+
+function Decisions({ data, save, watch, retry }: {
+  data: Replay; save: Save; watch: (m: { turn: number; star?: string }) => void; retry: (save: Save) => void
+}) {
+  const last = save.history.length
+  const summary = useMemo(() => debrief(data.turns, last), [data, last])
+  const [turn, choose] = useState(last)
+  return <section className="decisions">
+    <h2>Your turning points</h2>
+    <p>Peak worlds · {summary.peak}　 Ran dry · {summary.dry}　 Destroyed · {summary.destroyed}</p>
+    {summary.moments.map(m => <button key={m.text} onClick={() => watch(m)}>Turn {m.turn} · {m.text}</button>)}
+    <details>
+      <summary>Retry an earlier turn</summary>
+      <label>Decision to retry<select value={turn} onChange={e => choose(Number(e.target.value))}>
+        {save.history.map((orders, i) => <option key={i} value={i + 1}>Turn {i + 1} · {orders.length} {orders.length === 1 ? 'order' : 'orders'}</option>)}
+      </select></label>
+      <p>Rewinding replaces your save and removes all orders from turn {turn} onward.</p>
+      <button onClick={() => retry({ ...save, history: save.history.slice(0, turn - 1) })}>Rewind to turn {turn}</button>
+    </details>
+  </section>
 }
 
 function Chart({ position, queue, quotes, selected, pick, seed }: { position: Position; queue: Order[]; quotes: Quote[]; selected?: string; pick: (s: string) => void; seed: string }) {

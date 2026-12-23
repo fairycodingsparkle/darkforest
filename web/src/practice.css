@@ -66,3 +66,7 @@
 .practiceMap .flight.planned polyline { stroke-dasharray: 1.1 .7; }
 .practiceMap .flight.planned .craft { display: none; }
 .training .routeHint { color: var(--accent); }
+.decisions { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; }
+.decisions > button { font-size: .9rem; text-align: left; }
+.decisions details { margin-top: 1rem; }
+.decisions summary { cursor: pointer; color: var(--accent); margin-bottom: .75rem; }
