@@ -19,7 +19,7 @@ const Practice = lazy(() => import('./Practice'))
 
 function App() {
   const route = useRoute(), [, id, watch] = /^game\/([^/?]+)(?:\?watch=([\w-]+))?/.exec(route) ?? []
-  const home = exhibition ? <Archive /> : <Lobby />
+  const home = exhibition ? <Archive series={Number(/^series\/(\d+)$/.exec(route)?.[1] ?? 0)} /> : <Lobby />
   return <><nav><a href="#/">Dark Forest</a>
     {wasm && <a href="#/practice">Practice</a>}
     {exhibition ? <a href="#/">Replay library</a> : <a href={`${BASE}/rules.md`} target="_blank" rel="noreferrer">Rules</a>}

@@ -12,9 +12,10 @@ interface Result {
   orders: Record<string, number>; launches: Record<string, number>
 }
 export interface Season {
+  additional?: Season[]
   name: string; leaderboard: Entrant[]
   modes?: Record<string, string>; disclosure?: string
-  matches: { id: string; name: string; winner: string; turns: number; players: Result[] }[]
+  matches: { id: string; name: string; seed?: string; winner: string; turns: number; players: Result[] }[]
 }
 
 async function asset<T>(file: string): Promise<T> {

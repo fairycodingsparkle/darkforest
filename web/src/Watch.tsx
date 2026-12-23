@@ -30,6 +30,8 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
   const [tour, setTour] = useState<Highlight[]>([])
   const scene = tour[0]
   const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [spoilers, reveal] = useState(false)
   const [selected, select] = useState(start.star)
   const [eyes, setEyes] = useState(start.eyes)         // whose knowledge the map shows
   const [bare, setBare] = useState(false)                       // only the map
@@ -43,6 +45,9 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
   const live = game.status === 'active'
   const views = useViews(game, eyes, token)
   const last = data.turns.length - 1, turn = Math.min(at ?? last, last)
+  const beforeEnd = !!game.outcome && turn < last
+  const hidden = beforeEnd && !spoilers
+  const visible = hidden ? data.turns.slice(0, turn + 1) : data.turns
   useEffect(() => {
     if (!auto || scene) return
     const star = cameraTarget(data, turn, eyes)
@@ -52,20 +57,39 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
     if (!playing) return
     if (scene) {
       const t = setTimeout(() => {
-        if (!tour[1]) setPlaying(false)
+        if (!tour[1]) { setPlaying(false); if (!live) setAt(null) }
         else { setAt(tour[1].turn); setCamera(focus(data, tour[1].star)) }
         setTour(tour.slice(1))
-      }, 3600)
+      }, 3600 / speed)
       return () => clearTimeout(t)
     }
     if (turn >= last) { setPlaying(false); setAt(null); return }
     const line = voiceAt(data.turns, data.civilizations, turn, eyes)
-    const t = setTimeout(() => setAt(turn + 1), STEP + (line?.turn === turn ? Math.min(3600, 700 + 26 * line.text.length) : 0))       // time to read a new line
+    const t = setTimeout(() => setAt(turn + 1), (STEP + (line?.turn === turn ? Math.min(3600, 700 + 26 * line.text.length) : 0)) / speed)       // time to read a new line
     return () => clearTimeout(t)
-  }, [playing, turn, last, data, eyes, scene, tour])
+  }, [playing, turn, last, data, eyes, scene, tour, speed, live])
   const color = useMemo(() => palette(data.civilizations), [data.civilizations])
   const stop = () => { setPlaying(false); setTour([]) }
   const h = data.turns[turn], civs = data.civilizations, show = (t: number) => { stop(); setAt(t >= last ? null : t) }
+  const toggle = () => {
+    if (playing) stop()
+    else { if (turn >= last) setAt(0); setPlaying(true) }
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      // Leave keyboard controls, including the chart and timeline, to their local handlers.
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target !== document.body) return
+      if (e.code === 'Space') { if (!e.repeat) toggle() }
+      else if (e.key === 'ArrowLeft') show(Math.max(0, turn - 1))
+      else if (e.key === 'ArrowRight') show(Math.min(last, turn + 1))
+      else if (e.key === 'Home') show(0)
+      else if (e.key === 'End') show(last)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
   const jump = (h: Highlight) => { stop(); setAt(h.turn); select(null); manual(focus(data, h.star)) }
   const onTour = () => {
     if (scene) { stop(); return }
@@ -101,7 +125,7 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
   const moments = data.turns.slice(0, turn + 1).flatMap(t => t.log.filter(l => isKey(l.kind) && (all || [l.civ, l.target].some(c => c != null && agents.includes(c)) || l.kind === 'end')).map(l => ({ turn: t.turn, l }))).reverse()
   const now = h.log.filter(l => all || [l.civ, l.target].some(c => c != null && agents.includes(c))).map(l => ({ turn, l }))
   const marks = new Map<number, boolean>()
-  for (const t of data.turns) for (const l of t.log) if (isKey(l.kind) && l.kind !== 'end' && (all || [l.civ, l.target].some(c => c != null && agents.includes(c)))) marks.set(t.turn, marks.get(t.turn) || alarming(l.kind))
+  for (const t of visible) for (const l of t.log) if (isKey(l.kind) && l.kind !== 'end' && (all || [l.civ, l.target].some(c => c != null && agents.includes(c)))) marks.set(t.turn, marks.get(t.turn) || alarming(l.kind))
   const sel = selected ? at2(selected) : undefined, size = data.size * K, camera = moved ?? { x: size / 2, y: size / 2, zoom: 1 }
   const pick = (id: string) => select(selected === id ? null : id)
   /** Show a star named in a panel, moving the map to it when zoomed in. */
@@ -112,7 +136,7 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
 
   return (
     <main className={`deck${bare ? ' bare' : ''}`}>
-      <header className="bar">{title}
+      <header className="bar">{hidden ? <div className="title"><h1>{game.name}</h1><p>Replay · {game.stars} stars</p></div> : title}
         <div className="eyes" role="group" aria-label="Whose view the map shows"><Icon name="eye" />
           <button aria-pressed={eyes == null} onClick={() => setEyes(null)}>Truth</button>
           {agents.map(n => <button key={n} aria-pressed={eyes === n} title={`What ${name(n)} knew when it gave its orders`} onClick={() => setEyes(n)}><Civ name={name(n)} color={color(n)} /></button>)}
@@ -129,7 +153,7 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
           <button aria-label="Whole map" title="Whole map" disabled={!moved} onClick={() => manual(null)}><Icon name="whole" /></button><button aria-label="What the marks mean" title="What the marks mean" aria-pressed={help} onClick={() => setHelp(!help)}><Icon name="help" /></button><button className="hide" aria-label="Hide panels" title="Hide panels" aria-pressed={bare} onClick={() => setBare(!bare)}><Icon name="panels" /></button></div>
       </section>
 
-      <Timeline turn={turn} last={last} playing={playing} live={live} following={at === null} marks={marks} onTurn={show} onLive={() => { stop(); setAt(null) }} onPlay={() => { if (playing) stop(); else { if (turn >= last) setAt(0); setPlaying(true) } }} />
+      <Timeline turn={turn} last={last} playing={playing} live={live} following={at === null} marks={marks} onTurn={show} onLive={() => { stop(); setAt(null) }} onPlay={toggle} speed={speed} onSpeed={setSpeed} />
 
       <div className="rail" role="region" aria-label="Agents">
         {agents.map(n => <AgentModule key={n} n={n} data={data} turn={turn} color={color(n)} state={state(n)} onStar={open} />)}
@@ -137,9 +161,9 @@ export function Deck({ game, token, host, title, tools, data }: WatchProps & { d
       </div>
       <div className="rail right" role="region" aria-label="Details">
         {selected && <StarModule key={selected} id={selected} data={data} turn={turn} matter={game.rules.matter ?? 300} color={color} view={view} seen={seen} close={() => select(null)} />}
-        <Module id="legacy" title="Legacy"><ScoreChart turn={turn} onTurn={show} series={agents.slice(0, 6).map(n => ({ name: name(n), color: color(n), values: data.turns.map(x => x.civs[n].legacy) }))} /></Module>
+        <Module id="legacy" title="Legacy"><ScoreChart turn={turn} onTurn={show} series={agents.slice(0, 6).map(n => ({ name: name(n), color: color(n), values: visible.map(x => x.civs[n].legacy) }))} /></Module>
         <Insights data={data} game={game} token={token} turn={turn} eyes={eyes} selected={selected} agents={agents} color={color} talk={messages}
-          auto={auto} setAuto={setAuto} onStar={open} highlights={reel} touring={!!scene} onTour={onTour} onJump={jump} />
+          hidden={hidden} reveal={beforeEnd ? reveal : undefined} auto={auto} setAuto={setAuto} onStar={open} highlights={reel} touring={!!scene} onTour={onTour} onJump={jump} />
         <FeedModule data={data} talk={talk} moments={moments} now={now} color={color} all={all} setAll={setAll} onTurn={show} />
       </div>
     </main>
