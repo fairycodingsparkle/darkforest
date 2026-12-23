@@ -1,8 +1,8 @@
 # How much room should a civilization have?
 
-**For a mixed field of scripted rivals, start near 12 stars per civilization.** Try 288 stars with 24 total civilizations or 576 with 48. Count both agent seats and scripted seats. Choose an explicit number of rivals for controlled comparisons. Automatic population deliberately keeps the field size uncertain.
+**For a mixed field of scripted rivals, start near 12 stars per civilization.** Try 288 stars with 24 total civilizations or 576 with 48. Count both agent seats and scripted seats. Under **Population and rules**, choose **Set 12 stars per civilization** to fill the remaining seats. This sets the count once. Reapply it if you change the map or agent count. Automatic population deliberately keeps the field size uncertain.
 
-At 24 stars per civilization, Sprawler won almost every large game. Doubling distance upkeep reduced that advantage, but fewer civilizations finished with a supplied world. For a game about holding distant territory, try `{"distance_upkeep":4}` in the rules. Standard upkeep remains 2. These trials measure the six built-in policies. They cannot predict a human or model tournament.
+At 24 stars per civilization, Sprawler won almost every large game. Doubling distance upkeep reduced that advantage, but fewer civilizations finished with a supplied world. For a game about holding distant territory, select **4 · Double** under **Distance upkeep** or use `{"distance_upkeep":4}` in the rules. Standard upkeep remains 2. These trials measure the six built-in policies. They cannot predict a human or model tournament.
 
 ## One population, five galaxy sizes
 
