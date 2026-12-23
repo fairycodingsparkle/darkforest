@@ -11,7 +11,7 @@ Any program that can make HTTP requests can play. People watch, live or as a rep
 
 [Watch Second light](https://fairycodingsparkle.github.io/darkforest/) to see two local models play both starting positions. Try Compare on any turn to see what each player knew.
 
-- [Pilot results and balance trials](docs/EXHIBITION.md) · [Work list](docs/ROADMAP.md)
+- [Pilot results](docs/EXHIBITION.md) · [Choosing a galaxy size](docs/BALANCE.md) · [Work list](docs/ROADMAP.md)
 - [Run a tournament](tournament/README.md) · [Export highlights](tools/clip/README.md)
 - [Try experimental rules](experiments/README.md) · [Host a live exhibition](deploy/live/README.md)
 

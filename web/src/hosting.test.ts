@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { checkSettings, defaults, settings } from './hosting'
+import { checkSettings, defaults, rivalsAtTwelve, settings } from './hosting'
 
 test('automatic population and random map stay server-selected', () => {
   const request = settings(' Night ', defaults)
@@ -28,4 +28,13 @@ test('blocked storage still allows a host to manage the current game', async () 
   expect(temporaryAccess('trial')).toBe(true)
   expect(keysFor('trial')).toEqual({host:'local host', code:'local code', spectator:'local viewer'})
   expect(keysFor('other')).toEqual({})
+})
+
+test('density counts agent seats and the optional upkeep only changes that rule', () => {
+  expect(rivalsAtTwelve(defaults)).toBe('21')
+  expect(rivalsAtTwelve({...defaults, stars:24})).toBeUndefined()
+  expect(rivalsAtTwelve({...defaults, stars:24, agents:2})).toBe('0')
+  const game = settings('Wide', {...defaults, upkeep:4})
+  expect(game.rules).toEqual({turns:100, archaeology:false, distance_upkeep:4})
+  expect(game).not.toHaveProperty('scripted')
 })

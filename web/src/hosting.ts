@@ -3,12 +3,17 @@ import type { NewGame } from './api'
 export interface Settings {
   agents: number; stars: number; turns: number; scripted: string
   seed: string; invite: boolean; live: boolean; archaeology: boolean
-  limit: string; fixed: boolean
+  limit: string; fixed: boolean; upkeep: number
 }
 
 export const defaults: Settings = {
   agents: 3, stars: 288, turns: 100, scripted: '', seed: '', invite: false, live: true,
-  archaeology: false, limit: '', fixed: false,
+  archaeology: false, limit: '', fixed: false, upkeep: 2,
+}
+
+export function rivalsAtTwelve({ stars, agents }: Settings) {
+  const total = stars / 12
+  if (Number.isInteger(total) && Number.isInteger(agents) && agents > 0 && agents <= total) return String(total - agents)
 }
 
 export function checkSettings(s: Settings) {
@@ -27,6 +32,6 @@ export function settings(name: string, s: Settings): NewGame {
     ...(s.scripted === '' ? {} : { scripted: Number(s.scripted) }),
     ...(s.seed.trim() ? { seed: s.seed.trim() } : {}),
     ...(s.limit ? { turn_seconds: Number(s.limit), pace: s.fixed ? 'fixed' : 'ready' } : {}),
-    rules: {turns:s.turns, archaeology:s.archaeology},
+    rules: {turns:s.turns, archaeology:s.archaeology, ...(s.upkeep !== 2 ? {distance_upkeep:s.upkeep} : {})},
   }
 }

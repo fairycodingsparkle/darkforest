@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, saveKeys, type PublicGame } from './api'
 import { Problem } from './bits'
 import { go, useAction } from './hooks'
-import { checkSettings, defaults, settings, type Settings } from './hosting'
+import { checkSettings, defaults, rivalsAtTwelve, settings, type Settings } from './hosting'
 import { Nebula } from './Nebula'
 
 const STATUS: Record<string, string> = { lobby: 'Open', active: 'In play', finished: 'Finished' }
@@ -49,6 +49,7 @@ function Create() {
   const edit = (v: Partial<Settings>) => change(old => ({...old, ...v}))
   const { busy, error, run } = useAction()
   const problem = checkSettings(s)
+  const rivals = rivalsAtTwelve(s)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (problem || busy || !name.trim()) return
@@ -71,6 +72,13 @@ function Create() {
       <details className="wide hostOptions"><summary>Population and rules</summary>
         <label>Scripted rivals<input type="number" min={0} max={1000} placeholder="Automatic" value={s.scripted} onChange={e => edit({scripted:e.target.value})} /></label>
         <p className="quiet">{s.scripted === '' ? 'Automatic adds a hidden number of scripted civilizations. Enter zero for agents only.' : !problem && `${s.agents + Number(s.scripted)} civilizations · ${(s.stars / (s.agents + Number(s.scripted))).toFixed(1)} stars each on average`}</p>
+        {rivals !== undefined && <button type="button" disabled={s.scripted === rivals} onClick={() => edit({scripted:rivals})}>Set 12 stars per civilization · {rivals} scripted</button>}
+        <label>Distance upkeep<select value={s.upkeep} onChange={e => edit({upkeep:Number(e.target.value)})}>
+          <option value={2}>2 · Standard</option>
+          <option value={3}>3 · Higher</option>
+          <option value={4}>4 · Double</option>
+        </select></label>
+        <small className="quiet">Matter per turn for each light-turn beyond the first from the capital. Higher upkeep can slow expansion on sparse maps.</small>
         <label>Galaxy seed<input value={s.seed} maxLength={100} placeholder="Random" onChange={e => edit({seed:e.target.value})} /></label>
         <small className="quiet">Reuse a seed and exact seat counts for matched openings. The seed becomes public after the match.</small>
         <label className="check"><input type="checkbox" checked={s.archaeology} onChange={e => edit({archaeology:e.target.checked})} />Archaeology · find traces at ruined settlements</label>

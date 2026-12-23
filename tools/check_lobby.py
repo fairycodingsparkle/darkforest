@@ -50,7 +50,9 @@ def run(browser, origin, width):
     page.get_by_label("Scripted rivals").fill("3")
     create = page.get_by_role("button",name="Create match")
     assert create.is_disabled()
-    page.get_by_label("Scripted rivals").fill("0")
+    page.get_by_role("button", name="Set 12 stars per civilization", exact=False).click()
+    assert page.get_by_label("Scripted rivals").input_value() == "0"
+    page.get_by_role("combobox", name="Distance upkeep").select_option("4")
     page.get_by_label("Galaxy seed").fill("lobby-test")
     page.get_by_label("Archaeology").check()
     page.get_by_label("Invite only").check()
@@ -75,6 +77,7 @@ def run(browser, origin, width):
     page.get_by_text("Live viewing is disabled.",exact=False).wait_for()
     state = page.request.get(game).json()
     assert state["rules"]["archaeology"] and state["turns"] == 5 and state["custom_seed"]
+    assert state["rules"]["distance_upkeep"] == 4
     assert not state["live_spectators"] and state["status"] == "active"
     assert page.request.get(game + "/replay").status == 403
     assert not errors, errors
