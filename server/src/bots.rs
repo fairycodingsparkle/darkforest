@@ -1,5 +1,5 @@
 //! Scripted civilizations. They fill galaxies so that nobody can count the players, and they see only what any player sees.
-use crate::engine::{rules::*, types::*};
+use crate::engine::{Geometry, rules::*, types::*};
 use rand::RngExt;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,10 @@ impl Style {
 const ALIAS: &str = "Open Hand";
 
 pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &mut ChaCha8Rng) -> Submission {
+    play_with_geometry(style, b, survey, rules, r, Geometry::Original)
+}
+
+pub(crate) fn play_with_geometry(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &mut ChaCha8Rng, geometry: Geometry) -> Submission {
     use Style::*;
     let (t, left) = (b.turn, b.turns - b.turn);
     let mut orders = vec![];
@@ -103,7 +107,7 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     if can_launch && (worlds < most || (dry && worlds < most + 3)) && left > 15 && energy >= ship(worlds) {
         let worth = |s: &StarView| {
             let matter = s.fact.as_ref().map_or(rules.matter, |f| f.matter) as f64;
-            let far = ((s.x - capital.x).hypot(s.y - capital.y).ceil() - 1.0).max(0.0);
+            let far = (geometry.between((s.x, s.y), (capital.x, capital.y)).ceil() - 1.0).max(0.0);
             if matter < 25.0 { -1.0 } else { matter / 40.0 - rules.distance_upkeep as f64 * far - s.distance }
         };
         let best = survey.iter().filter(|s| !lived(s) && !aimed(Cargo::Settlers, s.star)).map(|s| (worth(s), s)).max_by(|x, y| x.0.total_cmp(&y.0));

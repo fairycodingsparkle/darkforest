@@ -150,8 +150,36 @@ pub struct Civilization {
     signal_no: u32,
 }
 
+/// Star coordinates have two decimal places. The native and WebAssembly
+/// implementations of hypot can round opposite ways on an exact boundary.
+/// Keep the original geometry for the hosted protocol and existing saves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub(crate) enum Geometry {
+    #[default]
+    Original,
+    Grid,
+}
+
+impl Geometry {
+    fn original(&self) -> bool { *self == Self::Original }
+
+    pub(crate) fn between(self, a: (f64, f64), b: (f64, f64)) -> f64 {
+        match self {
+            Self::Original => (a.0 - b.0).hypot(a.1 - b.1),
+            Self::Grid => {
+                // Bounded map coordinates keep both integer squares exact.
+                let dx = ((a.0 - b.0) * 100.0).round();
+                let dy = ((a.1 - b.1) * 100.0).round();
+                (dx * dx + dy * dy).sqrt() / 100.0
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Game {
+    #[serde(default, skip_serializing_if = "Geometry::original")]
+    pub(crate) geometry: Geometry,
     pub seed: String,
     pub rules: Rules,
     /// The turn now being decided, starting at 1.
@@ -207,6 +235,10 @@ fn seeded(parts: &[&str]) -> ChaCha8Rng {
 impl Game {
     /// A galaxy of `stars` stars with `civs` civilizations on comparable homeworlds.
     pub fn new(seed: &str, stars: usize, civs: usize, rules: Rules) -> Result<Game, String> {
+        Self::with_geometry(seed, stars, civs, rules, Geometry::Original)
+    }
+
+    pub(crate) fn with_geometry(seed: &str, stars: usize, civs: usize, rules: Rules, geometry: Geometry) -> Result<Game, String> {
         if !(2..=1000).contains(&civs) || stars > 20_000 || stars < civs * 6 {
             return Err("A galaxy needs 2 to 1000 civilizations and at least 6 stars for each.".into());
         }
@@ -214,8 +246,8 @@ impl Game {
         let size = round((stars as f64).sqrt(), 1);
         for attempt in 0..200 {
             let mut r = seeded(&[seed, "map", &attempt.to_string()]);
-            let Some(points) = scatter(&mut r, stars, size) else { continue };
-            let Some(homes) = choose_homes(&mut r, &points, civs) else { continue };
+            let Some(points) = scatter(&mut r, stars, size, geometry) else { continue };
+            let Some(homes) = choose_homes(&mut r, &points, civs, geometry) else { continue };
             let mut places: Vec<Place> = points.into_iter().map(|(x, y)| Place { x, y, matter: rules.matter, world: None }).collect();
             let mut list = Vec::new();
             for (k, h) in homes.into_iter().enumerate() {
@@ -227,7 +259,7 @@ impl Game {
                 });
             }
             let cold = vec![0.0; stars];
-            return Ok(Game { seed: seed.into(), rules, turn: 1, size, stars: places, civs: list, craft: vec![], probes: vec![], relays: vec![], post_reports: Some(vec![]), ruins: BTreeMap::new(), mail: vec![], signals: vec![], heat: vec![cold], outcome: None });
+            return Ok(Game { geometry, seed: seed.into(), rules, turn: 1, size, stars: places, civs: list, craft: vec![], probes: vec![], relays: vec![], post_reports: Some(vec![]), ruins: BTreeMap::new(), mail: vec![], signals: vec![], heat: vec![cold], outcome: None });
         }
         Err("No fair map was found for these numbers. Use more stars per civilization.".into())
     }
@@ -250,7 +282,7 @@ impl Game {
 
     pub fn distance(&self, a: Star, b: Star) -> f64 {
         let (a, b) = (&self.stars[a.i()], &self.stars[b.i()]);
-        (a.x - b.x).hypot(a.y - b.y)
+        self.geometry.between((a.x, a.y), (b.x, b.y))
     }
     pub fn delay(&self, a: Star, b: Star) -> u32 {
         light(self.distance(a, b))
@@ -291,14 +323,14 @@ impl Game {
 }
 
 /// Random points at least half a light-turn apart.
-fn scatter(r: &mut ChaCha8Rng, n: usize, size: f64) -> Option<Vec<(f64, f64)>> {
+fn scatter(r: &mut ChaCha8Rng, n: usize, size: f64, geometry: Geometry) -> Option<Vec<(f64, f64)>> {
     let cells = (size / 0.5).ceil() as usize + 1;
     let mut grid: Vec<Vec<usize>> = vec![vec![]; cells * cells];
     let mut out: Vec<(f64, f64)> = Vec::with_capacity(n);
     for _ in 0..n * 200 {
         let p = (round(r.random::<f64>() * size, 2), round(r.random::<f64>() * size, 2));
         let (cx, cy) = ((p.0 / 0.5) as usize, (p.1 / 0.5) as usize);
-        let free = (cx.saturating_sub(1)..=(cx + 1).min(cells - 1)).all(|i| (cy.saturating_sub(1)..=(cy + 1).min(cells - 1)).all(|j| grid[i * cells + j].iter().all(|&k| (out[k].0 - p.0).hypot(out[k].1 - p.1) >= 0.5)));
+        let free = (cx.saturating_sub(1)..=(cx + 1).min(cells - 1)).all(|i| (cy.saturating_sub(1)..=(cy + 1).min(cells - 1)).all(|j| grid[i * cells + j].iter().all(|&k| geometry.between(out[k], p) >= 0.5)));
         if free {
             grid[cx * cells + cy].push(out.len());
             out.push(p);
@@ -311,8 +343,8 @@ fn scatter(r: &mut ChaCha8Rng, n: usize, size: f64) -> Option<Vec<(f64, f64)>> {
 }
 
 /// Homes keep their distance and have similar room nearby. How they are chosen is not published.
-fn choose_homes(r: &mut ChaCha8Rng, pts: &[(f64, f64)], n: usize) -> Option<Vec<usize>> {
-    let d = |a: usize, b: usize| (pts[a].0 - pts[b].0).hypot(pts[a].1 - pts[b].1);
+fn choose_homes(r: &mut ChaCha8Rng, pts: &[(f64, f64)], n: usize, geometry: Geometry) -> Option<Vec<usize>> {
+    let d = |a: usize, b: usize| geometry.between(pts[a], pts[b]);
     let room: Vec<usize> = (0..pts.len()).map(|i| (0..pts.len()).filter(|&j| j != i && d(i, j) <= 2.0).count()).collect();
     let mut sorted = room.clone();
     sorted.sort_unstable();

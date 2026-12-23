@@ -1,7 +1,7 @@
 import type { Order, Replay, View } from './api'
 import type { components } from './schema'
 
-export type Save = { seed: string; turns: number; history: Order[][] }
+export type Save = { seed: string; turns: number; history: Order[][]; grid?: boolean }
 export const advisers = {
   builder: 'Builder · Develop a few nearby worlds',
   sprawler: 'Sprawler · Settle as widely as possible',
@@ -50,7 +50,7 @@ export async function load(url: string) {
     return result
   }
   return {
-    start: ({ seed, turns, history }: Save) => send<Snapshot>({ action: 'start', seed, turns, history }),
+    start: ({ seed, turns, history, grid }: Save) => send<Snapshot>({ action: 'start', seed, turns, history, grid }),
     play: (turn: number, orders: Order[]) => send<Snapshot>({ action: 'play', turn, orders }),
     past: () => send<{ views: View[] }>({ action: 'past' }).views,
     quote: (turn: number, orders: Order[]) => send<{ quotes: Quote[] }>({ action: 'quote', turn, orders }).quotes,
@@ -75,12 +75,12 @@ export function challenge(hash: string) {
   const args = new URLSearchParams(hash.split('?')[1] ?? '')
   const seed = args.get('seed')?.trim(), turns = Number(args.get('turns'))
   if (seed && !/[\p{Cc}]/u.test(seed) && new TextEncoder().encode(seed).length <= 64 && [24,60,100].includes(turns)) {
-    return { seed, turns }
+    return { seed, turns, ...(args.get('grid') === '1' ? {grid:true} : {}) }
   }
 }
 
-export function challengeLink(url: URL, { seed, turns }: Save) {
-  return url.origin + url.pathname + '#/practice?' + new URLSearchParams({ seed, turns: String(turns) })
+export function challengeLink(url: URL, { seed, turns, grid }: Save) {
+  return url.origin + url.pathname + '#/practice?' + new URLSearchParams({ seed, turns: String(turns), ...(grid ? {grid:'1'} : {}) })
 }
 
 export function daily(date = new Date()) {

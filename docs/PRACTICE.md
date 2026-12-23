@@ -28,7 +28,7 @@ Check the recipient and attachments under **Orders** before ending the turn. On 
 
 The WebAssembly module runs in the page with no host imports. The browser keeps one local save with the seed, match length and submitted orders, including message text. Starting a replacement game overwrites it. Queued drafts and changes to the adviser are temporary. Clear site data to remove the save. Private browsing and storage restrictions may prevent persistence. Avoid playing the same save in several tabs.
 
-Restoring replays the decision history against the installed engine. Changing rules or bot behavior in a future build can change or invalidate a save. A starting link contains the seed and length only. Use a seed you are comfortable sharing. Local play offers no anti-cheating guarantee and does not contribute to tournament standings.
+Restoring replays the decision history against the installed engine. Changing rules or bot behavior in a future build can change or invalidate a save. A starting link contains the seed, length and, for new maps, a geometry flag. It never includes orders. The original browser and native math libraries sometimes disagreed on distances exactly at a threshold. New games use hundredths of a light-turn to calculate star distances. Old saves and links without the flag retain the original calculation. Hosted matches also retain their existing geometry. Use a seed you are comfortable sharing. Local play offers no anti-cheating guarantee and does not contribute to tournament standings.
 
 ## Build and test
 
@@ -55,14 +55,14 @@ We played each strategy on 500 identical starts per length using seeds `adviser-
 
 | Adviser | 24 turns | 60 turns | 100 turns |
 | --- | ---: | ---: | ---: |
-| Hermit | 1 | 0 | 15 |
-| Builder | 174 | 31 | 35 |
-| Sprawler | 174 | 263 | 17 |
-| Raider | 31 | 0 | 20 |
-| Trader | 170 | 33 | 40 |
-| Refuge | 174 | 51 | 96 |
+| Hermit | 1 | 0 | 21 |
+| Builder | 178 | 32 | 40 |
+| Sprawler | 178 | 266 | 15 |
+| Raider | 32 | 0 | 22 |
+| Trader | 174 | 34 | 43 |
+| Refuge | 178 | 50 | 102 |
 
-Builder is the short-game default. It tied with Sprawler and Refuge. Sprawler is the medium-game default. Refuge leads the fixed strategies in long games, where rapid expansion tends to exhaust supplies. Raider qualified in 467 of the 500 long games but won only 20. Survival alone often leaves a civilization behind on legacy.
+Builder is the short-game default. It tied with Sprawler and Refuge. Sprawler is the medium-game default. Refuge leads the fixed strategies in long games, where rapid expansion tends to exhaust supplies. Raider qualified in 465 of the 500 long games but won only 22. Survival alone often leaves a civilization behind on legacy.
 
 Reproduce this study with `cargo test --locked --manifest-path server/Cargo.toml --lib adviser_trials -- --ignored --nocapture`. These results describe the practice presets and scripted rivals only.
 
@@ -70,13 +70,13 @@ Reproduce this study with `cargo test --locked --manifest-path server/Cargo.toml
 
 The 100-turn default suggests Sprawler orders through turn 60, then Raider orders from turn 61. You can always select a fixed adviser or edit the suggested orders. Rewinding across turn 60 also rewinds the switch.
 
-To choose this sequence, we screened 27 plans on 200 starts. We compared three fixed policies (Refuge, Raider and Sprawler) and each ordered pair of different policies switching after turn 20, 40, 60 or 80. Sprawler followed by Raider won 51 of 200 games. It led again on a separate 600 starts with 158 wins. We then compared that sequence with the strongest fixed adviser on another 2,000 maps. Each pair shared the same opening, opponents and random streams.
+Using the original native layout calculation, we screened 27 plans on 200 starts. We compared three fixed policies (Refuge, Raider and Sprawler) and each ordered pair of different policies switching after turn 20, 40, 60 or 80. Sprawler followed by Raider won 51 of 200 games. It led again on a separate 600 starts with 158 wins. With the new grid calculation, we compared that sequence with the strongest fixed adviser on another 2,000 maps. Each pair shared the same opening, opponents and random streams.
 
 | Plan | Wins | Qualified | Mean legacy |
 | --- | ---: | ---: | ---: |
-| Refuge | 390 | 720 | 429.18 |
-| Sprawler then Raider | 571 | 986 | 444.09 |
+| Refuge | 394 | 730 | 429.49 |
+| Sprawler then Raider | 575 | 981 | 444.14 |
 
-Both plans won on 177 maps. Switching won on 394 maps where Refuge lost, while Refuge won on 213 maps where switching lost. The difference was 9.05 percentage points. This applies to the 100-turn practice preset and says little about games with human opponents.
+Both plans won on 180 maps. Switching won on 395 maps where Refuge lost, while Refuge won on 214 maps where switching lost. The difference was 9.05 percentage points. The native and WebAssembly runs agreed on whether the player won and qualified in every one of the 4,000 games. This applies to the 100-turn practice preset and says little about games with human opponents.
 
 Reproduce the final comparison with `RAYON_NUM_THREADS=4 cargo test --release --locked --manifest-path server/Cargo.toml --lib switch_trials -- --ignored --nocapture`. It uses seeds `course-0` through `course-1999`.

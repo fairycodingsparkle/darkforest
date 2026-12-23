@@ -25,8 +25,11 @@ export default function Practice({ url }: { url: string }) {
   const [error, fail] = useState('')
   const [resume, store] = useState(saved)
   const [temporary, warn] = useState(false)
-  const [seed, setSeed] = useState(() => challenge(location.hash)?.seed ?? freshSeed())
-  const [turns, setTurns] = useState(() => challenge(location.hash)?.turns ?? 24)
+  const [opening] = useState(() => challenge(location.hash))
+  const [seed, setSeed] = useState(() => opening?.seed ?? freshSeed())
+  const [turns, setTurns] = useState(opening?.turns ?? 24)
+  // An unversioned challenge predates exact grid distances. Keep it playable.
+  const grid = opening?.seed !== seed.trim() || opening.turns !== turns || !!opening.grid
   const [replace, confirm] = useState(false)
   useEffect(() => {
     let cancelled = false
@@ -67,8 +70,9 @@ export default function Practice({ url }: { url: string }) {
       <div className="duo"><button onClick={() => setSeed(freshSeed())}>Random seed</button>
         <button onClick={() => { setSeed(daily()); setTurns(24) }}>Today's galaxy</button></div>
       {seed === daily() && <small className="quiet">The daily seed changes at midnight UTC. Everyone with the same seed and length gets the same opening.</small>}
+      {!grid && <small className="quiet">This challenge uses the original map generator.</small>}
       {replace && <p className="urgent">Starting over replaces your saved match.</p>}
-      <button className="primary" disabled={!engine || !seed.trim()} onClick={() => resume && !replace ? confirm(true) : run({ seed:seed.trim(), turns, history:[] })}>
+      <button className="primary" disabled={!engine || !seed.trim()} onClick={() => resume && !replace ? confirm(true) : run({ seed:seed.trim(), turns, grid, history:[] })}>
         {!engine ? 'Loading engine…' : replace ? 'Replace saved match' : 'Start practice'}</button>
       {note}
     </div>
