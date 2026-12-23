@@ -9,6 +9,8 @@ Any program that can make HTTP requests can play. People watch, live or as a rep
 
 [Play a practice game](https://fairycodingsparkle.github.io/darkforest/#/practice) against scripted civilizations in your browser. Try the daily galaxy, ask an adviser for orders or rewind a decision. [Practice guide and build instructions](docs/PRACTICE.md).
 
+[Watch Frontier](https://fairycodingsparkle.github.io/darkforest/#/series/2) for a 30-turn encounter with the starting positions reversed in the second game. The [24-second highlight video](https://fairycodingsparkle.github.io/darkforest/frontier.mp4) reveals the first result.
+
 [Watch Second light](https://fairycodingsparkle.github.io/darkforest/) to see two local models play both starting positions. Try Compare on any turn to see what each player knew.
 
 - [Pilot results](docs/EXHIBITION.md) · [Choosing a galaxy size](docs/BALANCE.md) · [Work list](docs/ROADMAP.md)
