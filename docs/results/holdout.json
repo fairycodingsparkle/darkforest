@@ -1,0 +1,504 @@
+{
+  "control": {
+    "archaeology": false,
+    "beam_cost": 1.0,
+    "blueprint_discount": 0.5,
+    "breakthrough": 0.04,
+    "detect": 4.0,
+    "distance_upkeep": 2,
+    "energy_per_development": 2.0,
+    "fortify_cost": 12.0,
+    "grow_cost": 4.0,
+    "hail_cost": 4.0,
+    "hit": 0.8,
+    "hit_per_fort": 0.1,
+    "hit_per_level": 0.06,
+    "life_support": 1,
+    "matter": 300,
+    "memory": 0.92,
+    "monument": 0.01,
+    "noise": 4.0,
+    "observe_cost": 2.0,
+    "ping_cost": 6.0,
+    "probe_cost": 3.0,
+    "relay_cost": 4.0,
+    "research_cost": 40.0,
+    "settlers_cost": 10.0,
+    "settlers_step": 2.0,
+    "start_development": 4,
+    "start_energy": 30.0,
+    "turns": 100,
+    "waste": 0.5,
+    "weapon_cost": 20.0
+  },
+  "rows": [
+    {
+      "seats": 12,
+      "stars": 144,
+      "setting": "default",
+      "samples": 500,
+      "wins": {
+        "hermit": 60,
+        "builder": 88,
+        "sprawler": 47,
+        "raider": 42,
+        "trader": 72,
+        "refuge": 191
+      },
+      "means": {
+        "sprawl": 0.094,
+        "starved": 5.698,
+        "killed": 1.378,
+        "qualified": 4.212,
+        "shots": 202.988,
+        "messages": 27.67,
+        "worlds": 2.16,
+        "late_leader": 0.28,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "starved": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "qualified": {
+          "mean": 0,
+          "se": 0.0
+        }
+      }
+    },
+    {
+      "seats": 12,
+      "stars": 144,
+      "setting": "{\"distance_upkeep\":4}",
+      "samples": 500,
+      "wins": {
+        "hermit": 44,
+        "builder": 140,
+        "sprawler": 59,
+        "raider": 8,
+        "trader": 133,
+        "refuge": 116
+      },
+      "means": {
+        "sprawl": 0.118,
+        "starved": 4.528,
+        "killed": 2.062,
+        "qualified": 4.882,
+        "shots": 180.112,
+        "messages": 27.244,
+        "worlds": 2.352,
+        "late_leader": 0.37,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0.024,
+          "se": 0.01831717876956362
+        },
+        "starved": {
+          "mean": -1.17,
+          "se": 0.09614930773935668
+        },
+        "qualified": {
+          "mean": 0.67,
+          "se": 0.07406193584211367
+        }
+      }
+    },
+    {
+      "seats": 12,
+      "stars": 288,
+      "setting": "default",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 57,
+        "sprawler": 384,
+        "raider": 0,
+        "trader": 58,
+        "refuge": 1
+      },
+      "means": {
+        "sprawl": 0.768,
+        "starved": 1.21,
+        "killed": 0.748,
+        "qualified": 9.618,
+        "shots": 371.106,
+        "messages": 32.61,
+        "worlds": 6.396,
+        "late_leader": 0.648,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "starved": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "qualified": {
+          "mean": 0,
+          "se": 0.0
+        }
+      }
+    },
+    {
+      "seats": 12,
+      "stars": 288,
+      "setting": "{\"distance_upkeep\":4}",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 194,
+        "sprawler": 100,
+        "raider": 0,
+        "trader": 190,
+        "refuge": 16
+      },
+      "means": {
+        "sprawl": 0.2,
+        "starved": 1.62,
+        "killed": 1.078,
+        "qualified": 8.844,
+        "shots": 295.132,
+        "messages": 31.418,
+        "worlds": 4.048,
+        "late_leader": 0.566,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": -0.568,
+          "se": 0.024899638229659796
+        },
+        "starved": {
+          "mean": 0.41,
+          "se": 0.06606458247893672
+        },
+        "qualified": {
+          "mean": -0.774,
+          "se": 0.07370694286736974
+        }
+      }
+    },
+    {
+      "seats": 36,
+      "stars": 432,
+      "setting": "default",
+      "samples": 500,
+      "wins": {
+        "hermit": 5,
+        "builder": 103,
+        "sprawler": 91,
+        "raider": 1,
+        "trader": 119,
+        "refuge": 181
+      },
+      "means": {
+        "sprawl": 0.182,
+        "starved": 16.676,
+        "killed": 3.83,
+        "qualified": 13.04,
+        "shots": 619.56,
+        "messages": 83.308,
+        "worlds": 2.382,
+        "late_leader": 0.188,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "starved": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "qualified": {
+          "mean": 0,
+          "se": 0.0
+        }
+      }
+    },
+    {
+      "seats": 36,
+      "stars": 432,
+      "setting": "{\"distance_upkeep\":4}",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 168,
+        "sprawler": 71,
+        "raider": 0,
+        "trader": 169,
+        "refuge": 92
+      },
+      "means": {
+        "sprawl": 0.142,
+        "starved": 13.378,
+        "killed": 5.616,
+        "qualified": 14.96,
+        "shots": 560.488,
+        "messages": 81.902,
+        "worlds": 2.42,
+        "late_leader": 0.338,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": -0.04,
+          "se": 0.02148775108972057
+        },
+        "starved": {
+          "mean": -3.298,
+          "se": 0.1570085838124195
+        },
+        "qualified": {
+          "mean": 1.92,
+          "se": 0.1290445853572324
+        }
+      }
+    },
+    {
+      "seats": 36,
+      "stars": 864,
+      "setting": "default",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 2,
+        "sprawler": 496,
+        "raider": 0,
+        "trader": 2,
+        "refuge": 0
+      },
+      "means": {
+        "sprawl": 0.992,
+        "starved": 3.616,
+        "killed": 2.058,
+        "qualified": 29.068,
+        "shots": 1145.908,
+        "messages": 99.568,
+        "worlds": 9.154,
+        "late_leader": 0.658,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "starved": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "qualified": {
+          "mean": 0,
+          "se": 0.0
+        }
+      }
+    },
+    {
+      "seats": 36,
+      "stars": 864,
+      "setting": "{\"distance_upkeep\":4}",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 187,
+        "sprawler": 132,
+        "raider": 0,
+        "trader": 180,
+        "refuge": 1
+      },
+      "means": {
+        "sprawl": 0.264,
+        "starved": 4.262,
+        "killed": 3.428,
+        "qualified": 26.686,
+        "shots": 937.958,
+        "messages": 96.21,
+        "worlds": 4.688,
+        "late_leader": 0.448,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": -0.728,
+          "se": 0.019920483209566107
+        },
+        "starved": {
+          "mean": 0.646,
+          "se": 0.10680910246199747
+        },
+        "qualified": {
+          "mean": -2.382,
+          "se": 0.1272183989919861
+        }
+      }
+    },
+    {
+      "seats": 48,
+      "stars": 576,
+      "setting": "default",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 122,
+        "sprawler": 99,
+        "raider": 0,
+        "trader": 132,
+        "refuge": 147
+      },
+      "means": {
+        "sprawl": 0.198,
+        "starved": 22.368,
+        "killed": 4.876,
+        "qualified": 17.584,
+        "shots": 830.22,
+        "messages": 111.294,
+        "worlds": 2.444,
+        "late_leader": 0.164,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "starved": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "qualified": {
+          "mean": 0,
+          "se": 0.0
+        }
+      }
+    },
+    {
+      "seats": 48,
+      "stars": 576,
+      "setting": "{\"distance_upkeep\":4}",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 180,
+        "sprawler": 61,
+        "raider": 0,
+        "trader": 189,
+        "refuge": 70
+      },
+      "means": {
+        "sprawl": 0.122,
+        "starved": 17.944,
+        "killed": 7.616,
+        "qualified": 19.722,
+        "shots": 749.946,
+        "messages": 108.714,
+        "worlds": 2.636,
+        "late_leader": 0.308,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": -0.076,
+          "se": 0.022393099423786943
+        },
+        "starved": {
+          "mean": -4.424,
+          "se": 0.18184218752073086
+        },
+        "qualified": {
+          "mean": 2.138,
+          "se": 0.14460890522696687
+        }
+      }
+    },
+    {
+      "seats": 48,
+      "stars": 1152,
+      "setting": "default",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 0,
+        "sprawler": 499,
+        "raider": 0,
+        "trader": 1,
+        "refuge": 0
+      },
+      "means": {
+        "sprawl": 0.998,
+        "starved": 4.586,
+        "killed": 2.776,
+        "qualified": 38.924,
+        "shots": 1541.176,
+        "messages": 132.492,
+        "worlds": 9.97,
+        "late_leader": 0.636,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "starved": {
+          "mean": 0,
+          "se": 0.0
+        },
+        "qualified": {
+          "mean": 0,
+          "se": 0.0
+        }
+      }
+    },
+    {
+      "seats": 48,
+      "stars": 1152,
+      "setting": "{\"distance_upkeep\":4}",
+      "samples": 500,
+      "wins": {
+        "hermit": 0,
+        "builder": 170,
+        "sprawler": 155,
+        "raider": 0,
+        "trader": 175,
+        "refuge": 0
+      },
+      "means": {
+        "sprawl": 0.31,
+        "starved": 5.57,
+        "killed": 4.422,
+        "qualified": 36.082,
+        "shots": 1267.006,
+        "messages": 127.564,
+        "worlds": 4.97,
+        "late_leader": 0.366,
+        "early_end": 0
+      },
+      "paired": {
+        "sprawl": {
+          "mean": -0.688,
+          "se": 0.020740596536488017
+        },
+        "starved": {
+          "mean": 0.984,
+          "se": 0.12327969730468627
+        },
+        "qualified": {
+          "mean": -2.842,
+          "se": 0.14847950811023491
+        }
+      }
+    }
+  ]
+}

@@ -38,7 +38,7 @@ Each of the first four settings used the same 200 seeds beginning at 5000. The l
 | Beam cost 1000 | 24 | 11.3 | 2.5 | 403 | 1 |
 | Default, 576 stars | 48 | 22.9 | 5.0 | 829 | 111 |
 
-Keep starting matter at 300 for now. At 225 the Raider strategy's win share rose from 2% to 26% while hunger eliminated nearly two thirds of civilizations. Expensive beams curtailed messaging without removing every communication channel. These are scripted policies. Testing different map sizes independently of population requires another comparison.
+Keep starting matter at 300 for now. At 225 the Raider strategy's win share rose from 2% to 26% while hunger eliminated nearly two thirds of civilizations. Expensive beams curtailed messaging without removing every communication channel. These are scripted policies. The [follow-up study](BALANCE.md) varies map size at fixed population and checks the result at three more populations.
 
 ```sh
 cd server

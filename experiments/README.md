@@ -52,8 +52,19 @@ RAYON_NUM_THREADS=4 python3 experiments/density.py /tmp/forest-density --run 10
 python3 experiments/density.py /tmp/forest-density
 ```
 
-Use a new output directory for generation. Ten seeds run 300 games. Use `--run 1000 --seed 12000` to generate 30,000 games. The second command only reads complete batches. It requires identical seed coverage across included map sizes and writes a summary to `report.json`. A completed study should contain 30 rows. Each row includes counts by winning style, averages and paired changes from the default on the same map size. The standard error describes differences between matched seeds, without correcting for multiple comparisons.
+Use a new output directory for generation. Ten seeds run 300 games. Use `--run 1000 --seed 12000` to generate 30,000 games. The second command only reads complete batches. It requires identical seed coverage across all five map sizes and writes a summary to `report.json`. A completed study should contain 30 rows. Each row includes counts by winning style, averages and paired changes from the default on the same map size. The standard error describes differences between matched seeds, without correcting for multiple comparisons.
 
 The default additional settler charge is 2 energy per extra world or settler in flight. Alternatives are 4, 8 and 12. The default distance upkeep is 2 matter per extra light-turn. Alternatives are 3 and 4. No treatment changes both parameters. Compare qualification and extinction alongside wins. Suppressing a strategy by making the entire galaxy starve would be a poor trade.
 
 For other settings use `server/target/release/balance 10 --json-lines --seed 12000 --civs 24 --stars 288 --vary '{"settlers_step":4}'`. Each line includes the seed, full rules, strategy assignment and result. Missing first contact with likely life and missing first shots have null event turns.
+
+### Validate across populations
+
+Use the holdout design to compare distance upkeep 4 to defaults with separate seeds. Test 12, 36 and 48 civilizations at both 12 and 24 stars per civilization. The two arms share each map and seat assignment. Using the same seed at another population does not preserve that layout.
+
+```sh
+RAYON_NUM_THREADS=4 python3 experiments/density.py /tmp/forest-holdout --holdout --run 500 --seed 42000
+python3 experiments/density.py /tmp/forest-holdout --holdout
+```
+
+This produces 6,000 games in 12 report rows. Both designs reject duplicate runs, unbalanced strategy counts, mismatched seat assignments and missing groups. The report ignores unfinished temporary files, so check the sample count against the planned number per row.
