@@ -13,6 +13,7 @@ interface Result {
 }
 export interface Season {
   name: string; leaderboard: Entrant[]
+  modes?: Record<string, string>; disclosure?: string
   matches: { id: string; name: string; winner: string; turns: number; players: Result[] }[]
 }
 

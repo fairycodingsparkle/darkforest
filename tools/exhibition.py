@@ -65,5 +65,8 @@ if __name__ == "__main__":
     subprocess.run(["npm", "run", "build", "--", "--base", "./", "--outDir", str(output)],
                    cwd=ROOT / "web", env={**os.environ, "VITE_EXHIBITION": "1", "VITE_API_URL": ""}, check=True)
     export(args.public, output / "season")
+    for family in ("sans", "mono", "serif"):
+        license_path = ROOT / "web/node_modules/@fontsource" / f"ibm-plex-{family}" / "LICENSE"
+        (output / f"LICENSE-ibm-plex-{family}.txt").write_bytes(license_path.read_bytes())
     (output / ".nojekyll").touch()
     print(f"Static exhibition ready at {output}")

@@ -8,7 +8,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 
-def check(folder, browser, origin, width):
+def check(browser, origin, width):
     page = browser.new_page(viewport={"width": width, "height": 900},
                             permissions=["clipboard-read", "clipboard-write"])
     page.set_default_timeout(8000)
@@ -49,6 +49,6 @@ if __name__ == "__main__":
         with sync_playwright() as p:
             for width, flags in [(1360, ["--enable-unsafe-swiftshader"]), (390, ["--disable-webgl"])]:
                 browser = p.chromium.launch(args=flags)
-                check(args.folder, browser, f"http://127.0.0.1:{http.server_port}", width)
+                check(browser, f"http://127.0.0.1:{http.server_port}", width)
                 browser.close()
         http.shutdown()

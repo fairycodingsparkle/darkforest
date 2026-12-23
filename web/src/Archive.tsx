@@ -36,6 +36,7 @@ export function Archive() {
           })}
           <p className="quiet">{p.fallbacks} turns used fallback orders.</p>
         </details>)}
+        {Object.values(data.modes ?? {}).includes('choices') && <p className="quiet">In menu mode the models select from legal actions. The runner supplies targets, explanations and message text.</p>}
         <p className="quiet">This series illustrates how decisions play out in a particular galaxy. Model rankings need many more starts.</p>
       </section>
     </main>

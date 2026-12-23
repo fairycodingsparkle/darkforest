@@ -1,0 +1,29 @@
+[Unit]
+Description=Dark Forest dedicated exhibition games
+After=network.target
+
+[Service]
+User=forest-games
+Group=forest-games
+StateDirectory=forest-games
+StateDirectoryMode=0700
+ExecStart=/opt/forest-live/darkforest --host 127.0.0.1 --port 8701 --db /var/lib/forest-games/games.db --max-games 4
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+MemoryMax=2G
+TasksMax=128
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

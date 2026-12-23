@@ -46,6 +46,8 @@ jobs:
       - run: cargo build --locked --manifest-path server/Cargo.toml --bin darkforest
       - run: cargo test --locked --manifest-path server/Cargo.toml --all-targets
       - run: python3 -m unittest discover -s tournament
+      - run: python3 -m unittest discover -s deploy/live
+      - run: python3 -m unittest discover -s tools
       - name: Run paired balance and performance samples
         working-directory: server
         run: |
