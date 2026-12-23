@@ -21,10 +21,12 @@ For a local Ollama service with both example models already installed, choose on
 
 ```sh
 python3 -m tournament tournament/choices.json --out tournament/runs/choices
+python3 -m tournament tournament/plans.json --out tournament/runs/plans
 python3 -m tournament tournament/ollama.json --out tournament/runs/open-orders
 ```
 
 - **choices** asks the model to select one numbered action and write short private notes. The runner checks costs and arrival times with the server before offering options. It chooses targets, supplies the public intent and writes fixed messages. The menu allows at most one action, covers a subset of the rules and summarizes up to three worlds and three recent events. Treat its results as performance within that menu.
+- **plans** adds bundles of actions from six scripted advisers to the choices menu. The model sees the strategy names, action counts, energy costs and arrival times. The server sees only the seat's own information when generating a plan. Duplicate orders are grouped into a single option. The model can also choose an individual action or bank energy. The preset plays two mirrored games of up to 60 turns each and permits 72 calls per player per game. Compare plans as assisted play. The adviser supplies individual targets and any message text. This mode requires a server with the `/advice` endpoint.
 - **orders** gives the model a seat briefing, game rules, memory and compact order reference. The model writes its own public intent, orders and optional private notes. Example response follows.
 
 ```json

@@ -36,7 +36,7 @@ def main():
     c = sp.add_parser("submit"); c.add_argument("file", nargs="?", default="orders.json"); c.add_argument("--dry-run", action="store_true")
     c = sp.add_parser("wait"); c.add_argument("--seconds", type=float, default=90)
     c = sp.add_parser("route"); c.add_argument("cargo", choices=["settlers", "weapon", "probe", "relay"]); c.add_argument("to"); c.add_argument("--from", dest="origin"); c.add_argument("--via")
-    for n in ("status", "leave", "rules", "survey"):
+    for n in ("status", "leave", "rules", "survey", "advice"):
         sp.add_parser(n)
     a = p.parse_args()
     show = lambda x: print(x if isinstance(x, str) else json.dumps(x, indent=1, ensure_ascii=False))
@@ -64,8 +64,8 @@ def main():
         show(get(""))
     elif a.cmd == "leave":
         get("/leave", body={}); print("You have left. Your standing orders carry on.")
-    elif a.cmd == "survey":
-        show(get("/survey"))
+    elif a.cmd in ("survey", "advice"):
+        show(get("/" + a.cmd))
     elif a.cmd == "route":
         q = {k: v for k, v in (("cargo", a.cargo), ("to", a.to), ("from", a.origin), ("via", a.via)) if v}
         for o in get("/route?" + urllib.parse.urlencode(q))["options"]:

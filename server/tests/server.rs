@@ -347,3 +347,32 @@ fn mirrored_matches_keep_the_same_draw_but_not_credentials() {
     assert_eq!(opening(&a, &first), opening(&b, &second));
     s.close();
 }
+
+#[test]
+fn advice_is_read_only_and_reproducible_from_the_requesting_seat() {
+    use rand::SeedableRng;
+    let dir = temp();
+    let s = Server::open(&dir.path().join("advice.db"));
+    let (u, made, seats) = s.start(json!({"agents": 2, "stars": 60, "scripted": 2, "live_spectators": true}));
+    let url = format!("{u}/advice");
+    for token in [None, made["host_token"].as_str(), made["spectator_token"].as_str()] {
+        assert!([401,403].contains(&s.get(&url, token).0));
+    }
+    for token in seats.iter().map(|s| Some(s.as_str())) {
+        let (status, result) = s.get(&url, token);
+        assert_eq!(status, 200);
+        assert_eq!(result["turn"], 1);
+        assert_eq!(result["plans"].as_array().unwrap().len(), 6);
+        let b: Briefing = serde_json::from_value(s.get(&format!("{u}/briefing"), token).1["briefing"].clone()).unwrap();
+        let stars: Vec<StarView> = serde_json::from_value(s.get(&format!("{u}/survey"), token).1["stars"].clone()).unwrap();
+        for (i, style) in Style::ALL.into_iter().enumerate() {
+            let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(1);
+            let plan = bots::play(style, &b, &stars, &Rules::default(), &mut rng);
+            assert_eq!(result["plans"][i], json!({"style":style, "orders":plan.orders}));
+            assert_eq!(s.post(&format!("{u}/orders?dry_run=true"), token, json!(plan)).0, 200);
+        }
+        assert_eq!(s.get(&url, token).1, result);
+        assert_eq!(s.get(&format!("{u}/briefing"), token).1["you"]["submitted"], false);
+    }
+    s.close();
+}

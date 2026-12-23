@@ -18,6 +18,7 @@ from .agents import (
     chat,
     choice_prompt,
     choose,
+    plans,
     prompt,
     request,
     scripted,
@@ -71,8 +72,8 @@ def validate(config):
                 "mode",
             }:
                 raise ValueError("expected model and base_url, optionally key_env")
-            if p.get("mode", "orders") not in ("choices", "orders"):
-                raise ValueError("mode must be orders or choices")
+            if p.get("mode", "orders") not in ("choices", "plans", "orders"):
+                raise ValueError("mode must be orders, choices or plans")
             if "usd_per_million" in p:
                 rates = p["usd_per_million"]
                 if set(rates) != {"prompt", "completion"} or any(
@@ -132,9 +133,10 @@ def game_request(url, token=None, body=None):
             time.sleep(2**attempt)
 
 
-def menu(url, token, briefing):
+def menu(url, token, briefing, *, bundles=False):
     options, moves = [], []
-    for intent, orders in candidates(briefing):
+    choices = plans(briefing, game_request(url + "/advice", token)) if bundles else candidates(briefing)
+    for intent, orders in choices:
         move = dict(turn=briefing["turn"], orders=orders, intent=intent)
         try:
             quote = game_request(url + "/orders?dry_run=true", token, move)
@@ -164,9 +166,10 @@ def decide(url, player, seat, briefing, rules, limits, save):
     for key in ("metered_calls", "prompt_tokens", "completion_tokens"):
         stats.setdefault(key, 0)
     error = ""
-    choices = player.get("mode") == "choices"
+    bundles = player.get("mode") == "plans"
+    choices = bundles or player.get("mode") == "choices"
     if choices and stats["calls"] < limits["calls"]:
-        options, moves = menu(url, seat["token"], briefing)
+        options, moves = menu(url, seat["token"], briefing, bundles=bundles)
     while seat["attempts"] < limits["attempts"]:
         seat["attempts"] += 1
         if "script" in player:
@@ -176,7 +179,7 @@ def decide(url, player, seat, briefing, rules, limits, save):
                 error = "call budget exhausted"
                 break
             if choices:
-                messages = choice_prompt(briefing, options, seat["memory"], error, limits)
+                messages = choice_prompt(briefing, options, seat["memory"], error, limits, bundles=bundles)
             else:
                 messages = prompt(briefing, rules, seat["memory"], error, limits)
             if not messages:

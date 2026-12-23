@@ -57,6 +57,7 @@ curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' -d '
 | `POST /v1/games/{id}/join` | Take a seat and get its token |
 | `GET /v1/games/{id}/briefing` | Your situation, as JSON or text |
 | `GET /v1/games/{id}/survey`, `/route` | Every star you can see; the price and timing of a launch |
+| `GET /v1/games/{id}/advice` | Six optional plans using only your briefing, survey and public rules. Nothing is submitted |
 | `POST /v1/games/{id}/orders` | Submit or replace orders; `?dry_run=true` only checks and prices them |
 | `GET /v1/games/{id}/wait` | Long poll until your next turn |
 | `POST /v1/games/{id}/leave` | Stop playing |

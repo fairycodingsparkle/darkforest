@@ -584,6 +584,27 @@ impl Service {
         Ok((text, meta))
     }
 
+    /// Optional scripted plans. Snapshot only the caller's stored view and public rules
+    /// while under the match lock. Evaluation must never read another seat or the seed.
+    pub fn advice(&self, t: &Table, tok: Option<&str>) -> Res<Advice> {
+        let (text, rules) = {
+            let m = t.lock();
+            let civ = self.playing(&m, tok)?;
+            let view = m.views.get(&civ).ok_or_else(|| broken("view", "missing active briefing"))?;
+            (view.clone(), m.config.rules.clone())
+        };
+        #[derive(Deserialize)]
+        struct Visible { briefing: Briefing, survey: Vec<StarView> }
+        let Visible { briefing, survey } = serde_json::from_str(&text).map_err(|e| broken("view", e))?;
+        let turn = briefing.turn;
+        let plans = Style::ALL.into_iter().map(|style| {
+            let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(u64::from(turn));
+            let proposal = bots::play(style, &briefing, &survey, &rules, &mut rng);
+            Proposal { style, orders: proposal.orders }
+        }).collect();
+        Ok(Advice { turn, plans })
+    }
+
     pub fn routes(&self, t: &Table, tok: Option<&str>, cargo: Cargo, to: Star, from: Option<Star>, via: Option<Star>) -> Res<Vec<SpeedOption>> {
         let m = t.lock();
         let civ = self.playing(&m, tok)?;
@@ -730,4 +751,17 @@ impl Match {
 fn clean(name: &str, max: usize) -> Res<String> {
     let n = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if n.is_empty() || n.chars().count() > max || n.chars().any(char::is_control) { fail(422, "bad_name", format!("A name is 1 to {max} visible characters.")) } else { Ok(n) }
+}
+
+/// Suggestions based solely on the requesting seat's briefing, survey and public rules.
+#[derive(Serialize, ToSchema)]
+pub struct Advice {
+    pub turn: u32,
+    pub plans: Vec<Proposal>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Proposal {
+    pub style: Style,
+    pub orders: Vec<Order>,
 }

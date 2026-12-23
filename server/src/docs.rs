@@ -117,6 +117,7 @@ python3 df.py wait                    # until the match starts, and later until 
 python3 df.py submit orders.json      # add --dry-run to only check and price them
 python3 df.py brief                   # again, or --turn N for an old one, or --json
 python3 df.py survey                  # every star, as JSON
+python3 df.py advice                  # optional scripted plans based on your observations
 python3 df.py route weapon S012       # cost, heat, arrival and warning at each speed
 ```
 Repeat wait, think, submit until the briefing says the match is over or you are extinct. If `wait` says STILL WAITING, run it again. **Do not stop between turns.**
