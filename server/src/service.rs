@@ -2,7 +2,7 @@
 use crate::bots::{self, Style};
 use crate::engine::{Game, rules::Rules, types::*};
 use crate::store::{GameRow, SeatRow, Store, TurnWrite, pack, unpack};
-use rand::{Rng, RngExt, rngs::SysRng, TryRng};
+use rand::{Rng, RngExt, SeedableRng, rngs::SysRng, TryRng};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
@@ -367,7 +367,10 @@ impl Service {
 
     fn start(self: &Arc<Self>, t: &Arc<Table>, m: &mut Match) -> Res<()> {
         let c = &m.config;
-        let mut r = rand::rng();
+        // Use a separate stream from the map and engine. The server generates a fresh
+        // secret seed unless the host requests a repeatable tournament galaxy.
+        let draw = Sha256::digest(format!("darkforest:3:seats:{}", m.row.seed));
+        let mut r = rand_chacha::ChaCha8Rng::from_seed(draw.into());
         // Between 1 civilization per 18 stars and 1 per 9, unless the host fixed the number.
         let scripted = c.scripted.unwrap_or_else(|| {
             let (lo, hi) = (c.stars / 18, (c.stars / 9).max(2));

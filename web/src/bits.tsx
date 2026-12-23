@@ -10,9 +10,12 @@ export function Countdown({ until }: { until: number }) {
   return <span>{h > 0 && `${h}h `}{(h > 0 || m > 0) && `${m}m `}{s % 60}s left</span>
 }
 
-export function Copy({ text, label, hidden }: { text: string; label: string; hidden?: boolean }) {
+export function Copy({ text, label, hidden, manualFallback }: { text: string; label: string; hidden?: boolean; manualFallback?: boolean }) {
   const [done, set] = useState<string | null>(null)
-  const copy = () => navigator.clipboard?.writeText(text).then(() => set('Copied'), () => set('Copy it by hand')) ?? set('Copy it by hand')
+  const [manual, show] = useState<string | null>(null)
+  const fallback = () => manualFallback ? show(text) : set('Copy it by hand')
+  const copy = () => navigator.clipboard?.writeText(text).then(() => set('Copied'), fallback) ?? fallback()
   useEffect(() => { if (done) { const t = setTimeout(() => set(null), 2000); return () => clearTimeout(t) } }, [done])
+  if (manual) return <input aria-label="Copy link manually" className="manual-copy" readOnly autoFocus value={manual} onFocus={e => e.target.select()} onBlur={() => show(null)} />
   return <div className="copy">{!hidden && <code>{text}</code>}<button type="button" onClick={copy}>{done ?? label}</button></div>
 }

@@ -1,0 +1,13 @@
+.archiveHero .intro { display: grid; justify-items: start; gap: 12px; }
+.archiveHero h1 { font: 400 clamp(3rem, 9vw, 6rem)/1 'IBM Plex Serif', serif; }
+.archiveHero .primary { margin-top: 8px; border-radius: 4px; text-decoration: none; }
+.archive { margin: auto; max-width: 1060px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 30px 48px; padding: 30px 16px; }
+.archive section { display: grid; align-content: start; gap: 12px; }
+.overline { font: 500 .78rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.replayLink { display: grid; gap: 10px; padding: 1.2rem; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; text-decoration: none; }
+.replayLink strong { font-size: 1.16rem; color: var(--ink); }
+.replayLink:hover { border-color: var(--accent); }
+.profile { border-top: 1px solid var(--line); padding: .85rem 0; }
+.profile summary { cursor: pointer; }
+.profile summary span { float: right; color: var(--accent); font-family: var(--mono); }
+.profile p { margin-top: 8px; overflow-wrap: anywhere; }

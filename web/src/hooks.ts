@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { api, ApiError, type PublicGame } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { api, ApiError, type PublicGame, type View } from './api'
 
 export function useRoute(): string {
   const [hash, set] = useState(location.hash)
@@ -45,4 +45,17 @@ export function useAction() {
     try { await f() } catch (e) { setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.'); if (!(e instanceof ApiError)) console.error(e) } finally { setBusy(false) }
   }
   return { busy, error, run }
+}
+
+export function useViews(game: PublicGame, civ: number | null, token?: string): View[] {
+  const [all, setAll] = useState<Record<number, View[]>>({})
+  const store = useRef(all); store.current = all
+  useEffect(() => {
+    if (civ == null) return
+    let ok = true
+    const since = (store.current[civ]?.at(-1)?.briefing.turn ?? 0) + 1
+    api.views(game.id, civ, since, token).then(r => { if (ok) setAll(a => ({ ...a, [civ]: [...(a[civ] ?? []).filter(v => v.briefing.turn < since), ...r.views] })) }, () => {})
+    return () => { ok = false }
+  }, [game.id, game.turn, civ, token])
+  return civ == null ? [] : all[civ] ?? []
 }

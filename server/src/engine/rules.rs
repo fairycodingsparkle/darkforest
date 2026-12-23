@@ -53,6 +53,8 @@ pub struct Rules {
     pub memory: f64,
     /// A star whose average heat exceeds its error this many times is reported as likely inhabited.
     pub detect: f64,
+    /// Settlers can recover a dated record of a former settlement's destruction or abandonment.
+    pub archaeology: bool,
 }
 
 impl Default for Rules {
@@ -60,7 +62,7 @@ impl Default for Rules {
         Rules {
             turns: 100, matter: 300, start_energy: 30.0, start_development: 4, life_support: 1, distance_upkeep: 2, energy_per_development: 2.0, grow_cost: 4.0, fortify_cost: 12.0,
             research_cost: 40.0, breakthrough: 0.04, blueprint_discount: 0.5, settlers_cost: 10.0, settlers_step: 2.0, weapon_cost: 20.0, probe_cost: 3.0, relay_cost: 4.0, observe_cost: 2.0,
-            ping_cost: 6.0, beam_cost: 1.0, hail_cost: 4.0, monument: 0.01, hit: 0.8, hit_per_level: 0.06, hit_per_fort: 0.1, waste: 0.5, noise: 4.0, memory: 0.92, detect: 4.0,
+            ping_cost: 6.0, beam_cost: 1.0, hail_cost: 4.0, monument: 0.01, hit: 0.8, hit_per_level: 0.06, hit_per_fort: 0.1, waste: 0.5, noise: 4.0, memory: 0.92, detect: 4.0, archaeology: false,
         }
     }
 }

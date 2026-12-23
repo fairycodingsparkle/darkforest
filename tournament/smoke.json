@@ -1,0 +1,11 @@
+{
+  "name": "First light",
+  "seeds": ["orion", "lyra"],
+  "rotations": 2,
+  "stars": 24,
+  "rules": {"turns": 8},
+  "players": [
+    {"name": "Aster", "script": "builder"},
+    {"name": "Vega", "script": "archivist"}
+  ]
+}

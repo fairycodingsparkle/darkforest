@@ -8,6 +8,11 @@ fn pct(v: f64) -> String {
 
 pub fn rules(r: &Rules) -> String {
     let settlers = r.settlers_cost * 2.0;
+    let archaeology = if r.archaeology {
+        "\n**Archaeology is enabled.** Settlers founding a world at a site lost on an earlier turn recover the date, cause of loss and number of forts left behind. Only the settlers’ civilization receives this report. It travels at light speed to the nearest world held before landing. Settlers restoring a homeless civilization receive it locally. The record names nobody.\n"
+    } else {
+        ""
+    };
     format!(r#"# Dark Forest: rules
 
 You lead a young civilization. You can see the stars but not who lives there, or how many others exist. Everything you see is old. Everything you do gives off heat.
@@ -28,7 +33,7 @@ A match may change the numbers below. `GET /v1/games/ID` lists the ones in force
 - Each turn a world burns {life} matter for life support, plus **1 per active development**, plus **{far} for each light-turn beyond the first from your capital**.
 - Each active development yields **{yield_} energy** into your single pool. You start with {energy} energy and one world of development {dev}. The most a world can have is {MAX_DEVELOPMENT}.
 - `set_active` idles development: no matter burned, no energy, no heat, no legacy.
-- A world that cannot pay its upkeep and one active development shrinks by one a turn and then stands empty.
+- A world that cannot pay its upkeep and one active development shrinks by one a turn and then stands empty. It cannot grow, accept reinforcements or launch craft. Launches without `from` use the nearest world that can pay, measured from the first waypoint or destination.
 - If your capital is lost or cannot pay, your most developed supplied world takes over (then most matter, then lowest number). New distances count from the next turn.
 
 ## Heat
@@ -75,6 +80,9 @@ At most {MAX_ORDERS} a turn. Everything is paid from your pool. Orders of all ci
 So settlers at half speed cost {settlers} and a fast weapon {fast}. Travel time rounds up once, over the whole path. Warning is that time minus the light time from origin to target, and **can be zero up close**.
 `via` bends the path through another star. The bearing the victim gets then points to the waypoint. A craft within 1.5 light-turns of your worlds may be spotted (30% a turn, +10% per sensing level). You hear of it when its light arrives.
 **Weapons destroy settlements, not stars.** Whatever matter is left can be settled at once by anyone. In one turn, weapons land before settlers.
+{archaeology}
+
+Probes and relays appear in your briefing when their first reports arrive. Relay orders require that confirmation. A destroyed probe stays listed until its loss report arrives or its lifetime ends.
 
 ## Speech
 - Others know you only as whatever name you use in `as`. The game adds a tag, such as `Vesper#1a2b3c`, that nobody else can produce for that name. You may use many names, and nobody can tell that they are all you.

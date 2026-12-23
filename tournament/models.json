@@ -1,0 +1,15 @@
+{
+  "name": "Crossing",
+  "seeds": ["kepler"],
+  "rotations": 2,
+  "stars": 48,
+  "rules": {"turns": 20},
+  "limits": {
+    "calls": 24, "attempts": 2, "timeout": 60,
+    "memory_chars": 1000, "input_bytes": 32000, "max_tokens": 600
+  },
+  "players": [
+    {"name": "North", "model": "local-model", "base_url": "http://127.0.0.1:8080/v1"},
+    {"name": "South", "model": "hosted-model", "base_url": "https://example.invalid/v1", "key_env": "HOSTED_API_KEY"}
+  ]
+}

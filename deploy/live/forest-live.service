@@ -1,0 +1,26 @@
+[Unit]
+Description=Dark Forest read-only public match gateway
+After=network.target forest-games.service
+
+[Service]
+User=forest-live
+Group=forest-live
+ExecStart=/usr/bin/python3 -I /opt/forest-live/gateway.py /etc/forest-live/games.json
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+MemoryMax=768M
+TasksMax=16
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -58,6 +58,25 @@ pub struct Post {
     pub from: Star,
 }
 
+/// Local evidence only. Neither the former owner nor an attacker is identified.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct Ruins {
+    turn: u32,
+    destroyed: bool,
+    forts: i32,
+}
+
+/// What the owner can know about a post. A probe can still appear operational
+/// while the news of its loss is travelling home.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct PostReport {
+    owner: Civ,
+    cargo: Cargo,
+    post: PostView,
+    ready: u32,
+    lost: Option<u32>,
+}
+
 /// Light on its way to someone.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Mail {
@@ -144,6 +163,11 @@ pub struct Game {
     pub craft: Vec<Craft>,
     pub probes: Vec<Post>,
     pub relays: Vec<Post>,
+    // Saves predating delayed reports showed all active posts to their owners.
+    #[serde(default)]
+    post_reports: Option<Vec<PostReport>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    ruins: BTreeMap<Star, Ruins>,
     mail: Vec<Mail>,
     signals: Vec<Signal>,
     /// Heat of every star on every past turn. Light carries it outward.
@@ -203,7 +227,7 @@ impl Game {
                 });
             }
             let cold = vec![0.0; stars];
-            return Ok(Game { seed: seed.into(), rules, turn: 1, size, stars: places, civs: list, craft: vec![], probes: vec![], relays: vec![], mail: vec![], signals: vec![], heat: vec![cold], outcome: None });
+            return Ok(Game { seed: seed.into(), rules, turn: 1, size, stars: places, civs: list, craft: vec![], probes: vec![], relays: vec![], post_reports: Some(vec![]), ruins: BTreeMap::new(), mail: vec![], signals: vec![], heat: vec![cold], outcome: None });
         }
         Err("No fair map was found for these numbers. Use more stars per civilization.".into())
     }
@@ -256,6 +280,11 @@ impl Game {
         self.civs[from].signal_no += 1;
         self.signals.push(Signal { at, no: self.civs[from].signal_no, from, origin, to, what });
     }
+    fn legacy_posts(&self) -> Vec<PostReport> {
+        let reports = |p: &Post, cargo| PostReport { owner: p.owner, cargo, post: PostView { star: p.star, until: p.until }, ready: 0, lost: None };
+        self.probes.iter().map(|p| reports(p, Cargo::Probe)).chain(self.relays.iter().map(|p| reports(p, Cargo::Relay))).collect()
+    }
+
     pub fn over(&self) -> bool {
         self.outcome.is_some()
     }
