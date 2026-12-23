@@ -11,7 +11,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from tournament import __main__ as runner
-from tournament import agents, report, review
+from tournament import agents, report, review, study
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / "server/target/debug/darkforest"
@@ -317,3 +317,26 @@ class Season(unittest.TestCase):
     def test_advice_for_another_turn_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "different turn"):
             list(runner.plans({"turn": 1}, {"turn": 2, "plans": []}))
+
+    def test_study_alternates_and_validates_rotations(self):
+        config = json.loads((HERE / "smoke.json").read_text())
+        arms = [(i, arm) for i, arm, trial in study.schedule(config)]
+        self.assertEqual(arms, [(1,"blind"),(1,"roster"),(2,"roster"),(2,"blind")])
+        with self.assertRaisesRegex(ValueError, "distinct seed"):
+            list(study.schedule(config | {"seeds": ["a", "a"]}))
+        with self.assertRaisesRegex(ValueError, "one rotation"):
+            list(study.schedule(config | {"rotations": 1}))
+        report_data = study.run(config, self.server, self.out)
+        for p in report_data["players"]:
+            self.assertEqual(p["blind"]["games"], 4)
+            self.assertEqual(p["blind"], p["roster"])
+            self.assertEqual(p["maps"]["equal"], 2)
+        with patch.object(runner, "game_request", side_effect=AssertionError):
+            self.assertEqual(study.summarize(self.out, 2), report_data)
+        for arm in ("blind", "roster"):
+            p = self.out / f"1-{arm}" / "public/index.json"
+            data = json.loads(p.read_text())
+            data["matches"][1] = data["matches"][0]
+            p.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "each seat"):
+            study.summarize(self.out, 2)
