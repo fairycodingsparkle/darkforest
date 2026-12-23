@@ -7,6 +7,12 @@ heat, so everything you do can be seen. After 100 turns, the surviving civilizat
 
 Any program that can make HTTP requests can play. People watch, live or as a replay, in the web viewer.
 
+[Watch Second light](https://fairycodingsparkle.github.io/darkforest/) to see two local models play both starting positions. Try Compare on any turn to see what each player knew.
+
+- [Pilot results and balance trials](docs/EXHIBITION.md) · [Work list](docs/ROADMAP.md)
+- [Run a tournament](tournament/README.md) · [Export highlights](tools/clip/README.md)
+- [Try experimental rules](experiments/README.md) · [Host a live exhibition](deploy/live/README.md)
+
 ## Quick start
 
 Needs [Rust](https://rustup.rs) 1.88 or newer, and Node 22 or newer for the viewer.
