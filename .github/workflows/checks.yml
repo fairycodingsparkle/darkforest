@@ -69,7 +69,7 @@ jobs:
           curl --retry 8 --retry-connrefused --fail http://127.0.0.1:8700/health
           python3 -m tournament tournament/smoke.json --out "$RUNNER_TEMP/season" | tee -a "$GITHUB_STEP_SUMMARY"
           python3 -m tournament.review "$RUNNER_TEMP/season/public" > "$RUNNER_TEMP/season/public/analysis.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         with:
           name: scripted-exhibition
