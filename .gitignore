@@ -11,3 +11,4 @@ web/openapi.json
 __pycache__/
 # Secret seat tokens
 darkforest-seat.json
+/web/src/generated/practice.wasm

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "practice": "node practice.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "types": "cargo run -q --manifest-path ../server/Cargo.toml -- --openapi > openapi.json && openapi-typescript openapi.json --default-non-nullable false -o src/schema.d.ts",

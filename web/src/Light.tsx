@@ -145,11 +145,11 @@ function ember(heat: number) { const t = Math.min(1.999, Math.max(0, heat) / 28)
  * The sky behind the map. Stars are scenery, and heat is light around them. In a civilization's view each star glows with the
  * heat it seems to give off, spread as wide as that reading is uncertain. It draws only while something changes, and reports whether it can.
  */
-export function Light({ view, record, places, camera, size, unit, eyes, color, match, matter, echoes, onReady }: { view?: View; record: TurnRecord; /** Picks the dust. */ match: string; /** What a star starts with. */ matter: number; echoes: Echo[]; places: Replay['stars']; camera: Camera; size: number; unit: number; eyes: number | null; color: (civ: number) => string; onReady: (ok: boolean) => void }) {
-  const light = useMemo(() => (view ? glows(view, unit) : trueGlows(record, places, unit)), [view, record, places, unit])
+export function Light({ view, record, places, camera, size, unit, eyes, color, match, matter, echoes, onReady }: ({ view?: View; record: TurnRecord } | { view: View; record?: undefined }) & { /** Picks the dust. */ match: string; /** What a star starts with. */ matter: number; echoes: Echo[]; places: Replay['stars']; camera: Camera; size: number; unit: number; eyes: number | null; color: (civ: number) => string; onReady: (ok: boolean) => void }) {
+  const light = useMemo(() => (view ? glows(view, unit) : trueGlows(record!, places, unit)), [view, record, places, unit])
   const seed = useMemo(() => [...match].reduce((h, x) => (h * 31 + x.charCodeAt(0)) >>> 0, 7) % 41, [match])
   // Civilizations eat the matter around their stars, so the dust thins where they have been. An agent knows this only of its own worlds.
-  const spent = useMemo(() => (view ? view.briefing.worlds.map(w => [w.star, w.matter] as const) : Object.entries(record.matter)).map(([id, left]): Spent => ({ id, x: places[id][0] * unit, y: places[id][1] * unit, share: Math.max(0, 1 - left / matter) })), [view, record, places, unit, matter])
+  const spent = useMemo(() => (view ? view.briefing.worlds.map(w => [w.star, w.matter] as const) : Object.entries(record!.matter)).map(([id, left]): Spent => ({ id, x: places[id][0] * unit, y: places[id][1] * unit, share: Math.max(0, 1 - left / matter) })), [view, record, places, unit, matter])
   const rings = useRef(echoes); rings.current = echoes
   const box = useRef<HTMLDivElement>(null), show = useRef<(g: Glow[], color: (civ: number) => string, eyes: number | null, turn: number, spent: Spent[]) => void>(() => {}), look = useRef<(c: Camera) => void>(() => {}), aim = useRef(camera), place = useRef<(s: Replay['stars']) => void>(() => {})
   useEffect(() => {
@@ -208,7 +208,8 @@ export function Light({ view, record, places, camera, size, unit, eyes, color, m
     return () => { gone = true; canvas.removeEventListener('webglcontextlost', lost); resize.disconnect(); cancelAnimationFrame(frame); show.current = () => {}; place.current = () => {}; canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove() }
   }, [size, unit, seed, onReady])
   useEffect(() => place.current(places), [places, size, unit, seed, onReady])
-  useEffect(() => show.current(light, color, eyes, record.turn, spent), [light, color, eyes, record.turn, spent, size, unit, seed, onReady])
+  const turn = record?.turn ?? view!.briefing.turn
+  useEffect(() => show.current(light, color, eyes, turn, spent), [light, color, eyes, turn, spent, size, unit, seed, onReady])
   useEffect(() => look.current(camera), [camera, size, unit, seed, onReady])
   return <div className="light" ref={box} aria-hidden="true" />
 }

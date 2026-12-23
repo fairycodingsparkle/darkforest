@@ -1,0 +1,56 @@
+# Practice
+
+[Open the practice table](https://fairycodingsparkle.github.io/darkforest/#/practice) and choose a game length. You play one civilization against the same scripted opponents that populate hosted matches. You can try the same opening with a friend by choosing Today's galaxy or copying the starting galaxy after the match. The daily seed changes at midnight UTC.
+
+## Your first flight
+
+1. Select the capital. **Grow** raises development, income and heat. A higher active level uses up matter faster. **Run one level** slows that burn.
+2. Queue a move and check its cost. The energy counter deducts queued orders. Remove an order to free those funds. **End turn** resolves all civilizations together. An empty turn banks energy.
+3. Select a nearby star. **Observe** improves the next reading quietly. **Ping** gives you a dated report and alerts whoever lives there. The map shows your evidence. Even an exact reading can be out of date.
+4. Send **Settlers** early enough to arrive before your home runs out. A ship arriving after the final turn cannot help you win. Every extra settlement increases the price of the next settler launch.
+5. Check Incoming light for new discoveries and threats. Open Earlier reports to revisit old events. Research, send messages, fortify a threatened settlement or invest spare energy in a monument.
+6. After the last turn, open the replay. Compare the truth with the information available to you at the start of each turn. If you went extinct, the remaining rivals finished the game automatically.
+
+You can undo a turn, retry the last decision after a loss or choose a different adviser. Suggest plan queues an adviser's orders for you to edit. All advisers work from the same briefing and survey that you see. They cannot inspect the true galaxy.
+
+## Data and saves
+
+The WebAssembly module runs in the page with no host imports. The browser keeps one local save with the seed, match length and submitted orders, including message text. Starting a replacement game overwrites it. Queued drafts and changes to the adviser are temporary. Clear site data to remove the save. Private browsing and storage restrictions may prevent persistence. Avoid playing the same save in several tabs.
+
+Restoring replays the decision history against the installed engine. Changing rules or bot behavior in a future build can change or invalidate a save. A starting link contains the seed and length only. Use a seed you are comfortable sharing. Local play offers no anti-cheating guarantee and does not contribute to tournament standings.
+
+## Build and test
+
+The optional practice build needs Rust with the WebAssembly target. From the repository root, run
+
+```sh
+rustup target add wasm32-unknown-unknown
+cd web
+npm ci --ignore-scripts
+npm run practice
+node test-practice.mjs
+npm test
+npm run build
+npm run preview
+```
+
+Run `npm run practice` again after engine or bot changes. The generated binary is ignored by Git. Vite includes it when present and fetches it only on opening Practice. The normal server viewer works without it. To omit Practice, remove `web/src/generated/practice.wasm` and rebuild. The static exhibition builder uses the same switch.
+
+With Python Playwright and Chromium installed, run `python3 tools/check_practice.py web/dist --long` from the repository root. For a stress test run `node web/test-practice.mjs 100 --rotate`. It rotates among advisers, checks all six plans every turn, and checks deterministic restoration on a sample of the games.
+
+## Adviser study
+
+We played each strategy on 500 identical starts per length using seeds `adviser-0` through `adviser-499`. The columns give wins out of 500. Each row represents following one strategy for the entire game. The number of opponents and the size of the map both change with match length.
+
+| Adviser | 24 turns | 60 turns | 100 turns |
+| --- | ---: | ---: | ---: |
+| Hermit | 1 | 0 | 15 |
+| Builder | 174 | 31 | 35 |
+| Sprawler | 174 | 263 | 17 |
+| Raider | 31 | 0 | 20 |
+| Trader | 170 | 33 | 40 |
+| Refuge | 174 | 51 | 96 |
+
+Builder is the short-game default. It tied with Sprawler and Refuge. Sprawler is the medium-game default. Refuge leads long games, where rapid expansion tends to exhaust supplies. Raider qualified in 467 of the 500 long games but won only 20. Survival alone often leaves a civilization behind on legacy.
+
+Reproduce this study with `cargo test --locked --manifest-path server/Cargo.toml --lib adviser_trials -- --ignored --nocapture`. These results describe the practice presets and scripted rivals only.

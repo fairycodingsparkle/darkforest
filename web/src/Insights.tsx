@@ -20,7 +20,7 @@ export function Insights(props: Props) {
   const link = turnLink(new URL(location.href), props.game.id, turn, selected, eyes)
   const story = useMemo(() => recap(data), [data])
   return <Module id="insights" title="Match report" className="insights"
-    aside={<Copy label="Copy turn link" text={link} hidden manualFallback />}>
+    aside={props.game.id !== 'practice' && <Copy label="Copy turn link" text={link} hidden manualFallback />}>
     <div className="tabs" role="group" aria-label="Match report">
       {['Highlights', 'Diplomacy', ...(agents.length > 1 ? ['Compare'] : [])].map(label =>
         <button key={label} aria-pressed={label === tab} onClick={() => setTab(label)}>{label}</button>)}

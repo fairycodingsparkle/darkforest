@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type PublicGame, type View } from './api'
 
 export function useRoute(): string {
@@ -47,15 +47,18 @@ export function useAction() {
   return { busy, error, run }
 }
 
+export const LocalViews = createContext<View[] | undefined>(undefined)
+
 export function useViews(game: PublicGame, civ: number | null, token?: string): View[] {
+  const local = useContext(LocalViews)
   const [all, setAll] = useState<Record<number, View[]>>({})
   const store = useRef(all); store.current = all
   useEffect(() => {
-    if (civ == null) return
+    if (local || civ == null) return
     let ok = true
     const since = (store.current[civ]?.at(-1)?.briefing.turn ?? 0) + 1
     api.views(game.id, civ, since, token).then(r => { if (ok) setAll(a => ({ ...a, [civ]: [...(a[civ] ?? []).filter(v => v.briefing.turn < since), ...r.views] })) }, () => {})
     return () => { ok = false }
-  }, [game.id, game.turn, civ, token])
-  return civ == null ? [] : all[civ] ?? []
+  }, [game.id, game.turn, civ, token, local])
+  return civ == null ? [] : local ?? all[civ] ?? []
 }

@@ -1,0 +1,64 @@
+.training { width: min(1220px, 100%); padding: 20px clamp(12px, 3vw, 34px) 60px; margin: auto; overflow-wrap: anywhere; }
+.training.setup { max-width: 1060px; min-height: 78vh; display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: 7%; }
+.setup h1 { font: 400 clamp(3rem, 6vw, 5.75rem)/1.04 'IBM Plex Serif', serif; margin: .25em 0; }
+.setup p { margin: .8rem 0; }
+.setup ol { list-style: decimal; margin: 1.5em auto; padding-left: 1.5em; }
+.setup li { padding: .4em 0; }
+.setup li::marker, .resume, .training .overline { color: var(--accent); }
+.setup > div:first-child button { margin: 6px 6px 0 0; }
+.pilotHead { display: flex; align-items: center; gap: clamp(12px,4vw,64px); margin-bottom: 18px; }
+.pilotHead > div:first-child { flex: 1; }
+.pilotHead strong { font: 600 1.2rem var(--mono); }
+.pilotHead small, .mapKey { color: var(--dim); }
+.bridge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 34%); gap: 18px; align-items: start; }
+.observatory { position: sticky; top: 12px; }
+.practiceMap { position: relative; background: radial-gradient(ellipse at 40% 30%, #263d32, #09100f); border-radius: 8px; height: clamp(395px, 63vh, 760px); overflow: hidden; display: flex; }
+.practiceMap .galaxy { position: relative; max-height: none; }
+.adjust { position: absolute; bottom: 8px; right: 8px; display: flex; gap: 4px; }
+.adjust button { min-width: 38px; }
+.mapKey { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 0; font-size: .84rem; }
+.mapKey span:first-child { color: var(--accent); }
+.mapKey span:nth-child(2) { color: var(--alarm); }
+.mapKey span:last-child { margin-left: auto; }
+.bulletin { border-top: 1px solid var(--line); padding: 14px 0; max-height: 20vh; overflow: auto; }
+.bulletin p { margin: .4em 0; }
+.bulletin button { font-size: .8rem; margin: 4px 5px 0 0; }
+.training q { display: block; padding-left: 12px; font-family: 'IBM Plex Serif', serif; }
+.orders, .console, .console details[open] { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); }
+.console { background: var(--panel); border: 1px solid var(--line); padding: 16px; border-radius: 8px; }
+.console details { padding-top: 10px; border-top: 1px solid var(--line); }
+.console summary { cursor: pointer; color: var(--accent); }
+.console label { color: var(--dim); }
+.console :is(select, input, textarea) { color: var(--ink); min-width: 0; }
+.training .standingRow, .condition { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.condition { font-size: .85rem; flex-wrap: wrap; }
+.console meter { width: 100%; height: 10px; accent-color: var(--accent); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.choice { width: 100%; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: .9rem; }
+.choice small { color: var(--accent); font: .72rem var(--mono); }
+.choice[aria-disabled=true] { color: var(--dim); background: none; }
+.choice[aria-disabled=true] small { color: var(--dim); font-size: .68rem; }
+.turnPlan .link { font-size: .84rem; }
+.turnPlan .link:disabled { text-decoration: none; }
+@media (max-width: 780px) {
+  .training.setup, .bridge { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .pilotHead { flex-wrap: wrap; gap: 12px; }
+  .pilotHead > div:first-child { flex-basis: 100%; }
+  .pilotHead button { margin-left: auto; }
+  .pilotHead strong { font-size: 1rem; }
+  .practiceMap { height: min(94vw, 55svh); }
+  .observatory { position: static; }
+  .bulletin { padding: 8px 0; }
+  .mapKey { font-size: .78rem; gap: 8px; }
+  .mapKey span:last-child { display: none; }
+  .console { padding: 12px; }
+  .console button { min-height: 40px; }
+}
+.practiceMap .moving { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+.practiceMap:not(.lit) .light { visibility: hidden; }
+.practiceMap .galaxy text { font-size: calc(2.7px * var(--z, 1)); }
+.training .bulletin p:empty { display: none; }
+@media (max-width: 440px) { nav { gap: 12px; flex-wrap: wrap; font-size: .9rem; } }
+.inbox { max-height: 22vh; overflow: auto; }
+.inbox summary { color: var(--accent); cursor: pointer; }
+.inbox > div { padding: 8px 0; border-bottom: 1px solid var(--line); }
