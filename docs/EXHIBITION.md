@@ -86,3 +86,45 @@ In the [first game on turn 15](https://fairycodingsparkle.github.io/darkforest/#
 With positions reversed, neither side launched a ship. Both qualified. Llama won 82.37 to 75.31 on the final turn. Two games do not isolate the influence of seat, random variation or adviser access.
 
 </details>
+
+### Rule comparisons on the Frontier map
+
+The pilots below used local inference, the same map and seat rotations, and the same menu of action types. We ran the control first, then reduced starting matter, then raised both communication costs. The runner checked legal options against the rules in each game. The available actions could therefore change. The two games in each row share one map.
+
+| Rules | Llama wins | Mistral wins | Messages | Settler launches | Weapon launches | Fallback decisions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Standard costs, 300 matter | 2 | 0 | 10 | 2 | 2 | 0 |
+| 150 matter | 0 | 2 | 26 | 0 | 0 | 2 |
+| Broadcast and beam cost 1,000 | 2 | 0 | 0 | 6 | 0 | 0 |
+
+Both low-matter games ended early. Llama's only settlement ran dry on turn 28 in one and turn 29 in the other. Mistral won immediately as the last civilization alive. Neither side still had a supplied world at resolution. This illustrates the difference between immediate victory and qualifying for final-turn scoring. Llama's runner banked energy after invalid choices on turns 27 and 28 of the second game. That makes its late play harder to interpret.
+
+When both kinds of communication cost 1,000 energy, neither side sent a message. The models launched six settler ships in total. Both players qualified in both games. A cost that removes an action from the affordable menu tells us little about whether a model would otherwise have wanted to use it.
+
+We verified six distinct replays, 176 resolved turns and 364 sequential briefings including setup and final observations. The star positions, home systems and seat rotations matched across all three conditions. The local runner resumed interrupted games from saved seats. Apart from the two fallback decisions described above, all decisions used model selections. This single-map pilot cannot establish a causal effect or a ranking.
+
+#### Run the three pairs
+
+Start the game server and the local models described in the [runner guide](../tournament/README.md). From the repository root, create a new private output directory. Reuse the same directory and the same configuration to resume a run. Only the standard pair is in the public archive.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+base = json.loads(Path("tournament/plans.json").read_text())
+out = Path("tournament/runs/frontier")
+out.mkdir(parents=True, exist_ok=False)
+for name, changes in (
+    ("control", {}),
+    ("scarcity", {"matter": 150}),
+    ("signal", {"hail_cost": 1000, "beam_cost": 1000}),
+):
+    config = {**base, "rules": {"turns": 30, **changes}}
+    (out / f"{name}.json").write_text(json.dumps(config))
+PY
+
+for arm in control scarcity signal; do
+  python3 -m tournament "tournament/runs/frontier/$arm.json" --out "tournament/runs/frontier/$arm"
+done
+```
