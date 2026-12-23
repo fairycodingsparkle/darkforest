@@ -8,6 +8,7 @@ import { HeatChart } from './charts'
 import { Copy } from './bits'
 import { describe, readings } from './logic'
 import { advisers, type Adviser, challenge, challengeLink, daily, debrief, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
+import { Letter, Transmit } from './Transmit'
 import './practice.css'
 
 const K = 6
@@ -184,8 +185,6 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
   const [source, launchFrom] = useState('')
   const [waypoint, detour] = useState('')
   const [amount, spend] = useState(5)
-  const [target, direct] = useState('')
-  const [message, write] = useState('')
   const sorted = useMemo(() => [...view.survey].sort((a,b) => a.distance-b.distance), [view])
   const selected = focus && [...b.worlds, ...sorted].some(s => s.star === focus) ? focus : b.capital ?? undefined
   const own = b.worlds.find(w => w.star === selected)
@@ -214,8 +213,19 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
     return <button className="choice" aria-disabled={!!reason} title={reason || describe(o)} onClick={() => change([...queue, o])}>
       {name}<small>{reason ? 'Unavailable' : cost}</small></button>
   }
-  return <main className="training">
-    <div className="pilotHead">
+  function jump(id: string) {
+    const target = document.getElementById(id)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'start' })
+  }
+  return <main className="training playing">
+    <div className="quick" role="group" aria-label="Practice shortcuts">
+      <span>T{b.turn} · {fmt(energy)} E</span>
+      <button onClick={() => jump('practice-map')}>Map</button>
+      <button onClick={() => jump('practice-star')}>{selected || 'Star'}</button>
+      <button onClick={() => jump('practice-orders')}>Orders ({queue.length})</button>
+    </div>
+    <div className="pilotHead" id="practice-map" tabIndex={-1}>
       <div><p className="overline">{seed} / Practice</p><h1 aria-live="polite">Turn {b.turn} <span className="quiet">/ {b.turns}</span></h1></div>
       <div><small>Energy left</small><strong>{fmt(energy)}</strong> <span className="quiet">/ {fmt(b.energy)}</span></div>
       <div><small>Income</small><strong>+{fmt(b.income)}</strong></div>
@@ -230,7 +240,7 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
           <h2>Incoming light</h2>
           {b.turn === 1 && <p>Try Grow to raise your income. Then choose a nearby star to inspect the cost of a colony. Preview your orders before ending your turn.</p>}
           {b.urgent.map((text,i) => <p key={i} className="urgent">{text}</p>)}
-          {b.events.map((e,i) => <p key={i}>{!b.urgent.includes(e.text) && e.text}{e.message && <q>{e.message.text}</q>}</p>)}
+          {b.events.map((e,i) => <p key={i}>{!b.urgent.includes(e.text) && e.text}{e.message && <Letter message={e.message} />}</p>)}
           {b.turn > 1 && !b.urgent.length && !b.events.length && <p className="quiet">No new signals this turn.</p>}
           {b.craft.map((c,i) => <button key={c.id} onClick={() => pick(c.to)}>{c.cargo} · {c.from}
             {position.flights[i]?.via && ' → ' + position.flights[i].via} → {c.to} · T{c.arrives}</button>)}
@@ -239,11 +249,11 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
         {past.length > 0 && <details className="inbox"><summary>Earlier reports</summary>
           {[...past].reverse().map(({ briefing: r }) => <div key={r.turn}>
             <strong>T{r.turn} · {fmt(r.legacy)} legacy · {r.worlds.length} worlds</strong>
-            {r.events.map((e,i) => <p key={i}>{e.text}{e.message && <q>{e.message.text}</q>}</p>)}
+            {r.events.map((e,i) => <p key={i}>{e.text}{e.message && <Letter message={e.message} />}</p>)}
           </div>)}</details>}
       </div>
       <div className="orders">
-        <section className="console">
+        <section className="console" id="practice-star" tabIndex={-1}>
           {selected ? <label>Selected star<select value={selected} onChange={e => pick(e.target.value)}>
             <optgroup label="Your worlds">{b.worlds.map(w => <option key={w.star} value={w.star}>{w.star} · {w.capital ? 'Capital' : 'Colony'}</option>)}</optgroup>
             <optgroup label="Survey by distance">{sorted.map(s => <option key={s.star} value={s.star}>{s.star} · {s.distance} lt · {s.guess}</option>)}</optgroup>
@@ -293,31 +303,26 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
               return <div key={field}>{order({do:'research',field,energy:amount}, field + ' · ' + t.level)}
                 <small className="quiet">{t.next_cost == null ? 'Maxed' : t.progress + ' / ' + t.next_cost}</small></div>
             })}</div></details>}
-          {selected && <details><summary>Transmit</summary>
-            <label>Recipient<select value={target} onChange={e => direct(e.target.value)}>
-              <option value="">Broadcast to everyone</option>{star && <option value="beam">Beam to {star.star}</option>}
-              {b.contacts?.map(c => <option key={c} value={c}>Reply to {c}</option>)}
-            </select></label>
-            <label>Message<textarea maxLength={240} value={message} onChange={e => write(e.target.value)} /></label>
-            <button disabled={!message.trim() || (target === 'beam' && !star)} onClick={() => {
-              if (change([...queue,{do:'speak',text:message.trim(), ...(target === 'beam' ? {to:star?.star} : target ? {reply_to:target} : {})}])) write('')
-            }}>Queue message</button></details>}
+          {selected && <Transmit view={view} selected={selected} queue={o => change([...queue, o])} />}
         </section>
-        <section className="console turnPlan"><div className="standingRow"><h2>Orders · {queue.length}</h2>
+        <section className="console turnPlan" id="practice-orders" tabIndex={-1}><div className="standingRow"><h2>Orders · {queue.length}</h2>
           <button disabled={!!queue.length || !suggestion.length} onClick={() => change(suggestion)}>Suggest plan</button></div>
           <label>Adviser<select value={adviser} onChange={e => consult(e.target.value as Adviser)}>
             {Object.entries(advisers).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select></label>
           {!queue.length && <p className="quiet">{suggestion.length ? 'Preview the suggested orders or end the turn to bank energy.' : 'This adviser suggests saving your energy.'}</p>}
-          {queue.map((o,i) => <div className="standingRow" key={i}><div>{describe(o)}{o.do === 'speak' && <q>{o.text}</q>}
+          {queue.map((o,i) => <div className="standingRow" key={i}><div>{describe(o)}{o.do === 'speak' && <><q>{o.text}</q>
+              {o.terms && <small>Agreement · </small>}
+              {o.readings?.map(s => <small key={s}>Reading of {s} · </small>)}
+              {o.blueprints?.map(f => <small key={f}>{f} blueprint · </small>)}</>}
             <small className="quiet">{fmt(quotes[i].energy)} E · {fmt(quotes[i].heat)} heat{quotes[i].at && ' at ' + quotes[i].at}{quotes[i].arrives && ' · arrives T' + quotes[i].arrives}</small>
             {o.do === 'launch' && <small className="quiet">{quotes[i].warning} turns of possible launch warning</small>}
             {(quotes[i].arrives ?? 0) > b.turns && <small className="urgent">Arrives after the final turn</small>}</div>
             <button aria-label={'Remove order ' + (i+1)} onClick={() => change(queue.filter((_,n) => n !== i))}>×</button></div>)}
           {problem && <p role="alert" className="problem">{problem}</p>}
-          <button className="primary" onClick={() => { onPlay(queue); setQueue([]); report(''); direct(''); detour(''); launchFrom('') }}>End turn {b.turn}</button>
+          <button className="primary" onClick={() => { onPlay(queue); setQueue([]); report(''); detour(''); launchFrom('') }}>End turn {b.turn}</button>
           <div className="standingRow"><button disabled={!queue.length} className="link" onClick={() => change([])}>Clear orders</button>
-            <button disabled={b.turn === 1} className="link" onClick={() => { setQueue([]); report(''); direct(''); detour(''); launchFrom(''); undo() }}>Undo last turn</button></div>
+            <button disabled={b.turn === 1} className="link" onClick={() => { setQueue([]); report(''); detour(''); launchFrom(''); undo() }}>Undo last turn</button></div>
         </section>
       </div>
     </div>
