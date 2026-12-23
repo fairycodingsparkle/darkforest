@@ -20,7 +20,9 @@ function call(request) {
 
 // Pin the same edge cases as the native test, and preserve old browser saves.
 const fixed = { action:'start', turns:100, history:[], seed:'course-134' }
-assert.equal(call(fixed).view.briefing.capital, 'S143')
+// Historical hypot differs between Rust toolchains. Missing flags must
+// restore with the old calculation, whatever that build's result was.
+assert.deepEqual(call(fixed), call({...fixed, grid:false}))
 assert.equal(call({...fixed, grid:true}).view.briefing.capital, 'S041')
 assert.equal(call({...fixed, grid:true, seed:'course-1697'}).view.briefing.capital, 'S067')
 let edge = call({...fixed, grid:true, seed:'course-1708'})
