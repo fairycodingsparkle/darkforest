@@ -1,3 +1,4 @@
+import { archived, exhibition, perspective } from './archive'
 import type { components } from './schema'
 
 type S = components['schemas']
@@ -35,12 +36,12 @@ async function call<T>(path: string, opts: { token?: string; body?: unknown } = 
 const g = (id: string) => `/v1/games/${encodeURIComponent(id)}`
 export const api = {
   games: () => call<S['GameList']>('/v1/games'),
-  game: (id: string) => call<PublicGame>(g(id)),
+  game: (id: string) => exhibition ? archived(id).then(r => r.game) : call<PublicGame>(g(id)),
   create: (body: NewGame) => call<S['Created']>('/v1/games', { body }),
   host: (id: string, token: string) => call<HostView>(`${g(id)}/host`, { token }),
   abort: (id: string, token: string) => call<PublicGame>(`${g(id)}/abort`, { token, body: {} }),
-  replay: (id: string, since: number, token?: string) => call<Replay>(`${g(id)}/replay?since=${since}`, { token }),
-  views: (id: string, civ: number, since: number, token?: string) => call<S['Views']>(`${g(id)}/civilizations/${civ}/views?since=${since}`, { token }),
+  replay: (id: string, since: number, token?: string) => exhibition ? archived(id) : call<Replay>(`${g(id)}/replay?since=${since}`, { token }),
+  views: (id: string, civ: number, since: number, token?: string) => exhibition ? perspective(id, civ, since) : call<S['Views']>(`${g(id)}/civilizations/${civ}/views?since=${since}`, { token }),
   streamUrl: (id: string) => `${BASE}${g(id)}/stream`,
 }
 
