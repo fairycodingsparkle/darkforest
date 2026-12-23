@@ -93,3 +93,34 @@ export function conversation(turns: TurnRecord[], upTo: number): Talk[] {
 const KEY = new Set(['strike', 'destroyed', 'contact', 'extinct', 'homeless', 'capital', 'end', 'standing', 'monument'])
 export const isKey = (kind: string) => KEY.has(kind)
 export const ENDING: Record<string, string> = { final_turn: 'Greatest legacy', last_alive: 'Last one alive', no_survivor: 'Lasted longest' }
+
+const FLASH: Record<string, number> = { destroyed: 5, extinct: 11, strike: 2.6, starved: 1, speak: 1.1 }
+/** Events seen from afar in the last few turns, whose light is still crossing the galaxy, in the color of whoever was hit. A call to everyone spreads the same way. */
+export const lightOf = (turns: TurnRecord[], now: number) =>
+  turns.slice(Math.max(1, now - 6), now + 1).flatMap(t => t.log.flatMap(l => {
+    const home = (worlds: TurnRecord['worlds'] = {}) => Object.entries(worlds).find(([, w]) => w.owner === l.civ && w.capital)?.[0], call = l.kind === 'speak'
+    const star = call ? (l.star ? undefined : home(t.worlds)) : l.star ?? home(turns[t.turn - 1]?.worlds)
+    return star && FLASH[l.kind] ? [{ star, turn: t.turn, power: FLASH[l.kind], civ: l.target ?? l.civ ?? undefined, call }] : []
+  }))
+
+/** One line worth hearing: a message, a loss, or what an agent is thinking now that it has changed its mind. */
+export interface Voice { turn: number; civ: number; kind: 'said' | 'fell' | 'thought'; text: string }
+const HOLD = 4                                                  // turns a line stays up when nothing newer comes
+export function voiceAt(turns: TurnRecord[], civs: Replay['civilizations'], upTo: number, eyes: number | null): Voice | undefined {
+  const heard = (c?: number | null) => c != null && (eyes == null ? !civs[c].scripted : c === eyes), plain = (s?: string | null) => (s ?? '').replace(/[\d.,]+/g, '')
+  for (let t = upTo; t > Math.max(0, upTo - HOLD); t--) {
+    const { log, civs: now } = turns[t]
+    const said = log.find(l => l.kind === 'speak' && l.message?.text && heard(l.civ))
+    if (said) return { turn: t, civ: said.civ!, kind: 'said', text: said.message!.text }
+    const gone = log.find(l => l.kind === 'extinct' && (eyes == null || heard(l.civ)))
+    if (gone) return { turn: t, civ: gone.civ!, kind: 'fell', text: 'has gone silent.' }
+    const hit = log.find(l => l.kind === 'destroyed' && heard(l.target))
+    if (hit) return { turn: t, civ: hit.target!, kind: 'fell', text: `loses ${hit.star}.` }
+    const minds = now.flatMap((c, i) => {
+      if (!heard(i) || !c.intent) return []
+      let before: string | null | undefined; for (let k = t - 1; k > 0 && !before; k--) before = turns[k].civs[i].intent
+      return plain(before) === plain(c.intent) ? [] : [{ turn: t, civ: i, kind: 'thought' as const, text: c.intent }]
+    })
+    if (minds.length) return minds[t % minds.length]
+  }
+}

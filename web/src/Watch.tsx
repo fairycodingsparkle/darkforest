@@ -5,7 +5,7 @@ import { ScoreChart } from './charts'
 import { Galaxy, keep, MAX_ZOOM, type MapStar } from './Galaxy'
 import { Light, STEP, type Camera } from './Light'
 import { Icon } from './icons'
-import { conversation, isKey, palette, wedges } from './logic'
+import { conversation, isKey, lightOf, palette, voiceAt, wedges } from './logic'
 import { effects, flights } from './motion'
 import { AgentModule, alarming, FeedModule, Key, Module, ScriptedModule, StarModule, Timeline } from './panels'
 
@@ -19,6 +19,7 @@ export function Watch({ game, token, host, title, tools }: { game: PublicGame; t
   const [selected, select] = useState<string | null>(null)
   const [eyes, setEyes] = useState<number | null>(null)         // whose knowledge the map shows
   const [bare, setBare] = useState(false)                       // only the map
+  const [help, setHelp] = useState(false)
   const [all, setAll] = useState(false)
   const [lit, setLit] = useState(false)                         // whether this browser can draw the sky
   const [moved, setCamera] = useState<Camera | null>(null)      // null shows the whole galaxy
@@ -29,9 +30,10 @@ export function Watch({ game, token, host, title, tools }: { game: PublicGame; t
   useEffect(() => {
     if (!playing) return
     if (turn >= last) { setPlaying(false); setAt(null); return }
-    const t = setTimeout(() => setAt(turn + 1), STEP)
+    const line = data && voiceAt(data.turns, data.civilizations, turn, eyes)
+    const t = setTimeout(() => setAt(turn + 1), STEP + (line?.turn === turn ? Math.min(3600, 700 + 26 * line.text.length) : 0))       // time to read a new line
     return () => clearTimeout(t)
-  }, [playing, turn, last])
+  }, [playing, turn, last, data, eyes])
   const color = useMemo(() => palette(data?.civilizations ?? []), [data?.civilizations])
   if (!data) return <main className="page"><p className="quiet">{failed ?? 'Loading the match…'}</p></main>
 
@@ -57,6 +59,10 @@ export function Watch({ game, token, host, title, tools }: { game: PublicGame; t
   const moving = flights(h, before, at2, name).filter(f => eyes == null || f.owner === eyes).map(f => ({ ...f, color: color(f.owner) }))
   const SAY = { settled: 'New colony', lost: 'Lost', found: 'Life found', launched: '', struck: '' }
   const news = effects(h, before, eyes, seen).map(e => ({ ...e, at: at2(e.star), color: e.kind === 'found' || e.owner == null ? 'var(--ink)' : color(e.owner), say: (eyes != null || (e.owner != null && agents.includes(e.owner))) && SAY[e.kind] ? `${SAY[e.kind]}, ${e.star}` : undefined }))
+  // In a crowded galaxy the scripted civilizations' losses fade back, so that the agents' stay clear.
+  const known = lightOf(data.turns, turn).filter(e => (eyes == null ? !e.call || agents.includes(e.civ!) : e.call && e.civ === eyes)), ours = (c?: number) => c != null && agents.includes(c), crowd = Math.max(1, known.filter(e => !ours(e.civ)).length / 14)
+  const echoes = known.map(e => ({ ...e, ...at2(e.star), power: e.power * (ours(e.civ) ? 1.5 : 0.32 / crowd) }))
+  const voice = turn ? voiceAt(data.turns, civs, turn, eyes) : undefined
   const talk = conversation(data.turns, turn).filter(m => all || agents.includes(m.from) || (m.toCiv != null && agents.includes(m.toCiv)))
   const moments = data.turns.slice(0, turn + 1).flatMap(t => t.log.filter(l => isKey(l.kind) && (all || [l.civ, l.target].some(c => c != null && agents.includes(c)) || l.kind === 'end')).map(l => ({ turn: t.turn, l }))).reverse()
   const now = h.log.filter(l => all || [l.civ, l.target].some(c => c != null && agents.includes(c))).map(l => ({ turn, l }))
@@ -79,13 +85,14 @@ export function Watch({ game, token, host, title, tools }: { game: PublicGame; t
         </div>{tools}
       </header>
 
-      <section className={`map${lit ? ' lit' : ''}`} aria-label="Galaxy"><Light view={view} record={h} places={data.stars} camera={camera} size={size} unit={K} eyes={eyes} color={color} onReady={setLit} />
+      <section className={`map${lit ? ' lit' : ''}`} aria-label="Galaxy"><Light view={view} record={h} places={data.stars} camera={camera} size={size} unit={K} eyes={eyes} color={color} match={game.id} matter={game.rules.matter ?? 300} echoes={echoes} onReady={setLit} />
         <Galaxy size={size} camera={camera} onCamera={setCamera} stars={stars} lit={lit} flights={moving} effects={news} selected={selected} onSelect={pick} rings={sel && { ...sel, step: K }}
           wedges={view ? wedges(view.briefing.events).map(w => ({ ...at2(w.star), bearing: w.bearing, sd: w.sd })) : []}
           tracks={view?.briefing.events.flatMap(e => e.kind === 'craft_spotted' && e.x != null && e.y != null ? [{ x: e.x * K, y: e.y * K, heading: e.heading ?? 0, label: e.text }] : [])} />
-        <Key lit={lit} view={!!view} colors={agents.slice(0, 3).map(color)} />
+        {voice && <p key={`${voice.turn}:${voice.civ}`} className={`voice ${voice.kind}`} aria-hidden="true"><Civ name={name(voice.civ)} color={color(voice.civ)} /><q>{voice.text.length > 240 ? `${voice.text.slice(0, voice.text.lastIndexOf(' ', 235))}…` : voice.text}</q></p>}
+        {help && <Key lit={lit} view={!!view} colors={agents.slice(0, 3).map(color)} />}
         <div className="zoom" role="group" aria-label="Map"><button aria-label="Zoom in" disabled={camera.zoom >= MAX_ZOOM} onClick={() => zoom(1.8)}><Icon name="plus" /></button><button aria-label="Zoom out" disabled={!moved} onClick={() => zoom(1 / 1.8)}><Icon name="minus" /></button>
-          <button aria-label="Whole map" title="Whole map" disabled={!moved} onClick={() => setCamera(null)}><Icon name="whole" /></button><button className="hide" aria-label="Hide panels" title="Hide panels" aria-pressed={bare} onClick={() => setBare(!bare)}><Icon name="panels" /></button></div>
+          <button aria-label="Whole map" title="Whole map" disabled={!moved} onClick={() => setCamera(null)}><Icon name="whole" /></button><button aria-label="What the marks mean" title="What the marks mean" aria-pressed={help} onClick={() => setHelp(!help)}><Icon name="help" /></button><button className="hide" aria-label="Hide panels" title="Hide panels" aria-pressed={bare} onClick={() => setBare(!bare)}><Icon name="panels" /></button></div>
       </section>
 
       <Timeline turn={turn} last={last} playing={playing} live={live} following={at === null} marks={marks} onTurn={show} onLive={() => { setPlaying(false); setAt(null) }} onPlay={() => { if (!playing && turn >= last) setAt(0); setPlaying(!playing) }} />

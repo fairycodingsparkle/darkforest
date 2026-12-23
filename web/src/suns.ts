@@ -1,6 +1,6 @@
-import { compile, FLUX, GLOW, NOISE, rowsOf, see, type Sight } from './gl'
+import { compile, FLUX, GLOW, NOISE, rowsOf, see, weave, type Sight } from './gl'
 import { systemOf } from './planets'
-import { createPlanets } from './planetview'
+import { createPlanets, PLANETS } from './planetview'
 import { BANDS, BELT_BACK, BELT_FRONT, FLARE, PATCHES, PLAIN, PULSAR, RING, SHELL, SOOT, SPOTTED, sunOf, WIND, type Sun } from './stars'
 
 const REACH = 3.1                                               // how far past its radius a star may draw, belt included
@@ -13,7 +13,7 @@ const VERT = `${HEAD}
 out vec2 uv; flat out vec4 kind; flat out vec4 body; flat out int way;
 void main() {
   uv = (vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.) * reach; kind = vec4(star.w, look.xyz); way = int(how.x);
-  float px = star.z * pxPerUnit, there = small(way) < 1. ? smoothstep(1., 4., px / dpr) : smoothstep(11., 24., px / dpr);     // a disc only once it is wide enough to be one
+  float px = star.z * pxPerUnit, there = small(way) < 1. ? smoothstep(16., 34., px / dpr) : smoothstep(11., 24., px / dpr);     // a disc only once it is wide enough to be one
   body = vec4(look.w, px, flux(star.xy), there);
   gl_Position = there > 0. ? vec4((star.xy + uv * star.z - mid) * perUnit, 0, 1) : vec4(2, 2, 2, 1);
 }`
@@ -25,7 +25,7 @@ ${GLOW}
 float granules(vec3 p) {                                        // bright cells of rising gas, with dark lanes where it sinks
   vec3 i = floor(p), f = fract(p); float a = 9., b = 9.;
   for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) {
-    vec3 g = vec3(x, y, z), c = i + g; float d = length(g + .15 + .7 * vec3(hash(c), hash(c + 71.), hash(c + 137.)) - f);
+    vec3 g = vec3(x, y, z); float d = length(g + .15 + .7 * hash3(i + g) - f);
     if (d < a) { b = a; a = d; } else if (d < b) b = d;
   }
   return smoothstep(.02, .42, b - a) - .55 * a;
@@ -52,9 +52,10 @@ void main() {
     vec3 deep = mix(vec3(.2, .025, .05), vec3(.32, .07, .025), smoothstep(1000., 2000., T)), light_ = mix(vec3(.72, .2, .3), vec3(.98, .47, .18), smoothstep(1000., 2000., T));
     c = mix(deep, light_, band * (.55 + .45 * swirl)); c = mix(c, light_ * 1.25, storm * .8) + light_ * rim * .25; c *= .22 + .95 * pow(mu, .7);
   } else if (disc > 0.) {
-    float fine = min(cells, px * .34), near = smoothstep(6., 18., px);
+    float fine = min(cells, px * .2), near = smoothstep(6., 18., px);
     float wide = noise(n * 2.3 + seed) * .5 + noise(n * 5.1 - seed + warp) * .32 + noise(n * 11. + seed + 2. * warp) * .18 - .5;
     float grain = granules(n * fine + seed + (.55 + .5 * big) * warp + drift) - .22;
+    grain *= .3 + .7 * smoothstep(12., 48., px);                // from afar, only the largest shades show
     if (px > 40.) grain = grain * .6 + .55 * (granules(n * fine * 2.3 + 9. + 1.4 * warp + drift) - .22);
     float lanes = smoothstep(.03, .2, abs(lat)) * (1. - smoothstep(.5, .8, abs(lat))), where = noise(n * vec3(2.2, 3.4, 2.2) + seed * 3.), web = strand(n * 7. + 2.2 * warp + seed * 2.);
     if (way == ${SPOTTED}) lanes = 1.;
@@ -121,9 +122,11 @@ void main() {
 }`
 
 
-export function createSuns(gl: WebGL2RenderingContext) {
-  const discs = compile(gl, VERT, FRAG), points = compile(gl, POINT_V, POINT_F), planets = createPlanets(gl)
-  if (!discs || !points || !planets) return null
+export async function createSuns(gl: WebGL2RenderingContext) {
+  const programs = await compile(gl, [[VERT, FRAG], [POINT_V, POINT_F], PLANETS])
+  if (!programs) return null
+  weave(gl)
+  const [discs, points] = programs, planets = createPlanets(gl, programs[2])
   const rows = rowsOf(gl, [4, 4, 2])
   return {
     /** Small stars go last, so that a giant never hides its neighbor. One star alone can have a belt around it. */
