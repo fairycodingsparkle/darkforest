@@ -58,5 +58,5 @@ Keep each experiment optional and compare the same seeds with a control. Promote
 
 - [x] Repeat the model pilot over more maps and alternate disclosure order. Track free-form failures separately.
 - [x] Vary map size at fixed population and validate the result at three other populations.
-- [ ] Compare messaging and scarcity with model players after the scripted trials.
+- [x] Compare messaging and scarcity with model players in the [Frontier pilot](EXHIBITION.md#rule-comparisons-on-the-frontier-map).
 - [ ] Have independent reviewers assess ambiguous promises and attacks before publishing behavioral claims.
