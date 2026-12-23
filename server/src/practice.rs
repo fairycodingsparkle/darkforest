@@ -422,3 +422,50 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod strategy_study {
+    use super::*;
+    use Style::*;
+    use rayon::prelude::*;
+
+    /// Evaluate one candidate picked before these maps were generated. Both runs
+    /// use the same seat, layout, opponent styles and keyed streams.
+    #[test]
+    #[ignore = "offline matched strategy study"]
+    fn switch_trials() {
+        let trials: Vec<_> = (0..2000)
+            .into_par_iter()
+            .map(|i| {
+                [false, true].map(|switch| {
+                    let mut table = Table::new(&format!("course-{i}"), 100).unwrap();
+                    while !table.game.over() {
+                        let t = table.game.turn;
+                        let style = match (switch, t) {
+                            (false, _) => Refuge,
+                            (true, 1..=60) => Sprawler,
+                            (true, _) => Raider,
+                        };
+                        let orders = table.suggestion(style, 0).orders;
+                        table.play(t, orders).unwrap();
+                    }
+                    let result = table.game.outcome.unwrap();
+                    (result.winner == 0, result.qualified[0], result.legacy[0])
+                })
+            })
+            .collect();
+        for (k, label) in ["Refuge", "Sprawler then Raider"].iter().enumerate() {
+            let wins = trials.iter().filter(|pair| pair[k].0).count();
+            let alone = trials
+                .iter()
+                .filter(|pair| pair[k].0 && !pair[1 - k].0)
+                .count();
+            let qualified = trials.iter().filter(|pair| pair[k].1).count();
+            let mean = trials.iter().map(|pair| pair[k].2).sum::<f64>() / trials.len() as f64;
+            println!(
+                "{label}: {wins}/{} wins ({alone} unique), {qualified} qualified, mean legacy {mean:.2}",
+                trials.len()
+            );
+        }
+    }
+}
