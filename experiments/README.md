@@ -41,3 +41,19 @@ The following observations use `--seed lab-v1 --trials 100`. Counts are out of 1
 | Archaeology | Subsequent fortification orders | 0 | 74 |
 
 All 74 successful archaeology investigations caused the scripted order defined above. All 30 missed freight deliveries lost their payload. The tests also check deterministic reruns, matching arrival turns, conservation of shipped matter and selected information timing. These runs give no estimate of human or model behavior, long-run balance or secrecy across arbitrary games. No experimental overlay changes standard game rules.
+
+## Map density and expansion cost
+
+The density experiment uses full 100-turn games with 24 scripted seats. Four civilizations follow each of the six strategies. It preserves seat assignments for a given seed across 216, 288, 360, 432 and 576 stars. At each size the controls and five rule changes use the same initial galaxies. Changing size creates different maps even with the same seed.
+
+```sh
+cargo build --locked --manifest-path server/Cargo.toml --release --bin balance
+RAYON_NUM_THREADS=4 python3 experiments/density.py /tmp/forest-density --run 10
+python3 experiments/density.py /tmp/forest-density
+```
+
+Use a new output directory for generation. Ten seeds run 300 games. Use `--run 1000 --seed 12000` to generate 30,000 games. The second command only reads complete batches. It requires identical seed coverage across included map sizes and writes a summary to `report.json`. A completed study should contain 30 rows. Each row includes counts by winning style, averages and paired changes from the default on the same map size. The standard error describes differences between matched seeds, without correcting for multiple comparisons.
+
+The default additional settler charge is 2 energy per extra world or settler in flight. Alternatives are 4, 8 and 12. The default distance upkeep is 2 matter per extra light-turn. Alternatives are 3 and 4. No treatment changes both parameters. Compare qualification and extinction alongside wins. Suppressing a strategy by making the entire galaxy starve would be a poor trade.
+
+For other settings use `server/target/release/balance 10 --json-lines --seed 12000 --civs 24 --stars 288 --vary '{"settlers_step":4}'`. Each line includes the seed, full rules, strategy assignment and result. Missing first contact with likely life and missing first shots have null event turns.
