@@ -20,8 +20,12 @@ struct Args {
     /// Rule changes to compare, as JSON objects, e.g. '{"matter":150}'
     #[arg(long)]
     vary: Vec<String>,
+    /// Emit one replayable seed, setting and result per line in stable order.
+    #[arg(long)]
+    json_lines: bool,
 }
 
+#[derive(serde::Serialize)]
 struct Match {
     styles: Vec<Style>,
     out: Outcome,
@@ -93,6 +97,10 @@ fn main() {
         eprintln!("Use at least one galaxy and 36–9000 stars, or set --civs with 6+ stars per civilization.");
         std::process::exit(2);
     }
+    if a.seed.checked_add(a.galaxies - 1).is_none() {
+        eprintln!("The requested range of seeds exceeds u32.");
+        std::process::exit(2);
+    }
     let base = serde_json::to_value(Rules::default()).unwrap();
     let mut sets = vec![("default".to_string(), Rules::default())];
     for v in &a.vary {
@@ -100,10 +108,20 @@ fn main() {
         x.as_object_mut().unwrap().extend(serde_json::from_str::<serde_json::Map<_, _>>(v).expect("--vary takes a JSON object"));
         sets.push((v.clone(), serde_json::from_value(x).expect("unknown rule")));
     }
-    println!("{:34} wins % by strategy: Hermit Builder Sprawler Raider Trader Refuge | same, top quarter | same, survived | same, qualified", "");
+    if !a.json_lines { println!("{:34} wins % by strategy: Hermit Builder Sprawler Raider Trader Refuge | same, top quarter | same, survived | same, qualified", ""); }
     for (name, rules) in sets {
         let start = Instant::now();
         let ms: Vec<Match> = (0..a.galaxies).into_par_iter().map(|i| run(format!("b{}", a.seed + i), a.stars, a.civs, &rules)).collect();
+        if a.json_lines {
+            for (i, game) in ms.iter().enumerate() {
+                let row = serde_json::json!({
+                    "seed":format!("b{}", a.seed + i as u32), "stars":a.stars,
+                    "setting":name, "rules":rules, "result":game,
+                });
+                println!("{row}");
+            }
+            continue;
+        }
         let n = ms.len() as f64;
         let share = |f: &dyn Fn(Style) -> f64| Style::ALL.iter().map(|s| format!("{:3.0}", f(*s))).collect::<Vec<_>>().join(" ");
         let wins = share(&|s| 100.0 * ms.iter().filter(|m| m.styles[m.out.winner] == s).count() as f64 / n);
