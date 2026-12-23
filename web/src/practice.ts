@@ -77,3 +77,38 @@ export function challengeLink(url: URL, { seed, turns }: Save) {
 export function daily(date = new Date()) {
   return 'night-' + date.toISOString().slice(0, 10)
 }
+
+// The practice seat is always civilization zero. Use only finished replays.
+// Some matches continue after the player's last decision.
+export function debrief(records: Replay['turns'], decisions: number) {
+  const first = new Map<string, { turn: number; text: string; star?: string }>()
+  let peak = 0, dry = 0, destroyed = 0, gain = 0, best = 0
+  for (const r of records) {
+    if (r.turn > decisions) break
+    const me = r.civs[0]
+    peak = Math.max(peak, me.worlds)
+    if (r.turn === 0) continue
+    const delta = me.legacy - records[r.turn - 1].civs[0].legacy
+    if (delta > gain) { gain = delta; best = r.turn }
+    function note(key: string, text: string, star?: string | null) {
+      if (!first.has(key)) first.set(key, { turn: r.turn, text, star: star ?? undefined })
+    }
+    for (const o of me.orders) {
+      if (o.do === 'launch' && o.cargo === 'settlers') note('launch', 'First settlers sent to ' + o.to, o.to)
+    }
+    for (const e of r.log) {
+      if (e.civ === 0 && e.kind === 'settle') note('settle', 'First new colony at ' + e.star, e.star)
+      if (e.civ === 0 && e.kind === 'starved') {
+        dry++
+        note('dry', e.star + ' ran out of matter', e.star)
+      }
+      if (e.target === 0 && e.kind === 'destroyed') {
+        destroyed++
+        note('hit', e.star + ' destroyed by a weapon', e.star)
+      }
+      if (e.civ === 0 && e.kind === 'extinct') note('out', 'Your civilization went extinct')
+    }
+  }
+  if (best) first.set('gain', { turn: best, text: 'Largest legacy gain · +' + Number(gain.toFixed(1)) })
+  return { peak, dry, destroyed, moments: Array.from(first.values()).sort((a,b) => a.turn - b.turn) }
+}

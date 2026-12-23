@@ -70,14 +70,29 @@ def check(browser, origin, width, length):
     fits()
     button("Copy starting galaxy").click()
     assert page.evaluate("navigator.clipboard.readText()") == origin + f"/#/practice?seed=lantern&turns={length}"
+    moment = page.locator(".decisions > button").first
+    at = moment.inner_text().split()[1]
+    moment.click()
+    assert page.get_by_role("slider", name="Turn", exact=True).input_value() == at
+    button("Results").click()
     button("Watch replay").click()
+    assert page.get_by_role("slider", name="Turn", exact=True).input_value() == "0"
     page.locator(".eyes").get_by_role("button", name="You").click()
     page.wait_for_timeout(300)
     assert not button("Copy turn link").count()
     fits()
     button("Results").click()
-    button("Retry last decision").click()
-    button(f"End turn {t}").wait_for()
+    if width == 390:
+        button("Retry last decision").click()
+        button(f"End turn {t}").wait_for()
+    else:
+        page.get_by_text("Retry an earlier turn").click()
+        page.get_by_label("Decision to retry").select_option("3")
+        button("Rewind to turn 3").click()
+        button("End turn 3").wait_for()
+        page.reload()
+        page.get_by_text("Resume lantern", exact=False).click()
+        button("End turn 3").wait_for()
     fits()
     print(width, "px", length, "turn game OK", flush=True)
     page.close()

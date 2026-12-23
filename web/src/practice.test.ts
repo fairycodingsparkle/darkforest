@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { challenge, challengeLink, daily } from './practice'
+import { debrief, challenge, challengeLink, daily } from './practice'
+import type { TurnRecord } from './api'
 
 test('practice links only share an initial galaxy', () => {
   const url = new URL('https://example.org/forest/?seat=secret#/game/g?watch=private')
@@ -17,4 +18,23 @@ test('practice links reject malformed lengths, control characters and oversize s
 
 test('the shared galaxy changes on the UTC date boundary', () => {
   expect(daily(new Date('2026-12-22T19:00:00-08:00'))).toBe('night-2026-12-23')
+})
+
+test('the debrief counts only our lost worlds and ends at our last decision', () => {
+  const data = [
+    { turn: 0, civs: [{ worlds: 1, legacy: 0 }], log: [] },
+    { turn: 1, civs: [{ worlds: 2, legacy: 2, orders: [{ do: 'launch', cargo: 'settlers', to: 'A' }] }],
+      log: [{ kind: 'settle', civ: 0, star: 'B' }, { kind: 'destroyed', civ: 0, target: 1, star: 'C' }] },
+    { turn: 2, civs: [{ worlds: 0, legacy: 5, orders: [] }], log: [
+      { kind: 'destroyed', civ: 1, target: 0, star: 'B' }, { kind: 'starved', civ: 0, star: 'D' },
+      { kind: 'starved', civ: 1, star: 'E' }, { kind: 'extinct', civ: 0 },
+    ] },
+    { turn: 3, civs: [{ worlds: 0, legacy: 5, orders: [] }], log: [{ kind: 'starved', civ: 0, star: 'F' }] },
+  ] as TurnRecord[]
+  const out = debrief(data, 2)
+  expect(out).toMatchObject({ peak: 2, dry: 1, destroyed: 1 })
+  expect(out.moments.map(m => [m.turn, m.star])).toEqual([
+    [1, 'A'], [1, 'B'], [2, 'B'], [2, 'D'], [2, undefined], [2, undefined],
+  ])
+  expect(out.moments.at(-1)?.text).toContain('+3')
 })

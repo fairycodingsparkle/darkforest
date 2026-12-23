@@ -12,6 +12,8 @@
 6. Check Incoming light for new discoveries and threats. Open Earlier reports to revisit old events. Research, send messages, fortify a threatened settlement or invest spare energy in a monument.
 7. After the last turn, open the replay. Compare the truth with the information available to you at the start of each turn. If you went extinct, the remaining rivals finished the game automatically.
 
+The results page shows how many worlds you held at your peak, how many ran dry and how many you lost to weapons. Select a turning point to open that moment in the replay. Use **Retry an earlier turn** to go back to the start of any decision you made. Rewinding replaces your saved match and discards the selected turn and everything after it.
+
 You can undo a turn, retry the last decision after a loss or choose a different adviser. Suggest plan queues an adviser's orders for you to edit. All advisers work from the same briefing and survey that you see. They cannot inspect the true galaxy.
 
 ## Data and saves
