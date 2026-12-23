@@ -141,7 +141,18 @@ impl Table {
                 let key = serde_json::to_value(style).unwrap();
                 suggestions[key.as_str().unwrap()] = json!(self.suggestion(style, 0).orders);
             }
-            return json!({"view": self.view(), "size": g.size, "rules": g.rules,
+            // The player already knows the route it ordered. Draw at the end of the last
+            // resolved turn, so a just-launched ship is still at its origin.
+            let flights: Vec<_> = g
+                .craft
+                .iter()
+                .filter(|c| c.owner == 0)
+                .map(|c| {
+                    let (x, y, heading) = g.position(c, g.turn - 1 - c.launched);
+                    json!({"id":format!("C{}",c.no),"via":c.via,"x":x,"y":y,"heading":heading})
+                })
+                .collect();
+            return json!({"flights": flights, "view": self.view(), "size": g.size, "rules": g.rules,
                           "suggestions": suggestions});
         };
         let mut players = vec![json!({"name":"You","scripted":null})];
@@ -260,7 +271,7 @@ mod tests {
                 .iter()
                 .all(|s| s.get("owner").is_none())
         );
-        assert_eq!(opening.as_object().unwrap().len(), 4);
+        assert_eq!(opening.as_object().unwrap().len(), 5);
         assert!(opening.get("replay").is_none());
         let world: Star = serde_json::from_value(view["briefing"]["capital"].clone()).unwrap();
         let grow = Order::Grow { world, levels: 1 };
@@ -337,6 +348,50 @@ mod tests {
             assert_eq!(table.views.len() + 1, table.records.len());
         }
     }
+    #[test]
+    fn flight_display_keeps_waypoints_private_to_the_owner() {
+        let mut table = Table::new("crossing", 24).unwrap();
+        let survey = table.game.survey_of(0);
+        let via = survey[0].star;
+        let to = survey[1].star;
+        let home = table.game.worlds(0)[0];
+        let origin = &table.game.stars[home.i()];
+        let (x, y) = (origin.x, origin.y);
+        table
+            .play(
+                1,
+                vec![Order::Launch {
+                    cargo: Cargo::Probe,
+                    from: None,
+                    via: Some(via),
+                    to,
+                    speed: Speed::Slow,
+                }],
+            )
+            .unwrap();
+        let state = table.snapshot();
+        assert_eq!(state["flights"].as_array().unwrap().len(), 1);
+        assert_eq!(state["flights"][0]["via"], json!(via));
+        assert_eq!(state["flights"][0]["x"], x);
+        assert_eq!(state["flights"][0]["y"], y);
+        for _ in 0..8 {
+            if table.game.over() {
+                break;
+            }
+            table.play(table.game.turn, vec![]).unwrap();
+            if table.game.over() {
+                break;
+            }
+            let state = table.snapshot();
+            let tracks = state["flights"].as_array().unwrap();
+            let own = state["view"]["briefing"]["craft"].as_array().unwrap();
+            assert_eq!(tracks.len(), own.len());
+            for (track, craft) in tracks.iter().zip(own) {
+                assert_eq!(track["id"], craft["id"]);
+            }
+        }
+    }
+
     /// All advisers face the same starts, bot assignments, and random streams.
     #[test]
     #[ignore = "offline balance study"]

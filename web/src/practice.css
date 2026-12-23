@@ -62,3 +62,7 @@
 .inbox { max-height: 22vh; overflow: auto; }
 .inbox summary { color: var(--accent); cursor: pointer; }
 .inbox > div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.practiceMap .flight polyline { opacity: .78; stroke-width: calc(.25px * var(--z)); }
+.practiceMap .flight.planned polyline { stroke-dasharray: 1.1 .7; }
+.practiceMap .flight.planned .craft { display: none; }
+.training .routeHint { color: var(--accent); }

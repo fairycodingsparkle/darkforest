@@ -31,9 +31,10 @@ for (const turns of [24, 60, 100]) {
     while (!result.replay) {
       const turn = history.length + 1
       assert(turn <= turns)
-      assert.deepEqual(Object.keys(result).sort(), ['rules','size','suggestions','view'])
+      assert.deepEqual(Object.keys(result).sort(), ['flights','rules','size','suggestions','view'])
       const b = result.view.briefing
       assert.equal(b.turn, turn)
+      assert.deepEqual(result.flights.map(f => f.id), b.craft.map(c => c.id))
       assert(!result.view.survey.some(s => 'owner' in s))
       const plans = Object.values(result.suggestions)
       const orders = rotate ? plans[(i + turn) % plans.length] : result.suggestions.builder

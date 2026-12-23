@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Order, Replay, View } from './api'
-import { Galaxy, keep, type MapStar } from './Galaxy'
+import { Galaxy, keep, type MapFlight, type MapStar } from './Galaxy'
 import { Light, type Camera } from './Light'
 import { LocalViews } from './hooks'
 import { Deck } from './Watch'
 import { HeatChart } from './charts'
 import { Copy } from './bits'
 import { describe, readings } from './logic'
-import { advisers, type Adviser, challenge, challengeLink, daily, freshSeed, load, saved, slot, type Engine, type Position, type Save, type Snapshot } from './practice'
+import { advisers, type Adviser, challenge, challengeLink, daily, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
 import './practice.css'
 
 const K = 6
@@ -94,7 +94,7 @@ export default function Practice({ url }: { url: string }) {
   return <>{note}<Table past={session.past} position={state} engine={engine} seed={save.seed} onPlay={orders => run(save, orders)} back={back} undo={undo} /></>
 }
 
-function Chart({ position, selected, pick, seed }: { position: Position; selected?: string; pick: (s: string) => void; seed: string }) {
+function Chart({ position, queue, quotes, selected, pick, seed }: { position: Position; queue: Order[]; quotes: Quote[]; selected?: string; pick: (s: string) => void; seed: string }) {
   const [lit, setLit] = useState(false)
   const [moved, move] = useState<Camera>()
   const { size, view, rules } = position
@@ -115,11 +115,33 @@ function Chart({ position, selected, pick, seed }: { position: Position; selecte
     }
     return { stars, places }
   }, [view])
+  const routes = useMemo(() => {
+    const point = (id: string) => ({ x: places[id][0] * K, y: places[id][1] * K })
+    const flights: MapFlight[] = []
+    // A civilization in flight with no worlds has no survey. Keep its countdown in the report.
+    for (const [i,c] of view.briefing.craft.entries()) {
+      const track = position.flights[i]
+      if (!track || track.id !== c.id || !places[c.from] || !places[c.to]) continue
+      const path = track.via ? [point(c.from), point(track.via), point(c.to)] : [point(c.from), point(c.to)]
+      const to = { x:track.x * K, y:track.y * K }
+      flights.push({ key:c.id, owner:0, kind:c.cargo, color:c.cargo === 'weapon' ? '#ffa075' : '#cbdff9',
+        from:to, to, path, landing:false, heading:track.heading, label:c.cargo + ' → ' + c.to })
+    }
+    queue.forEach((o,i) => {
+      const source = quotes[i].at
+      if (o.do !== 'launch' || !source || !places[source] || !places[o.to]) return
+      const from = point(source), to = point(o.to)
+      const path = o.via ? [from, point(o.via), to] : [from,to]
+      flights.push({ key:'plan-' + i, owner:0, kind:'planned', color:ownColor(), from, to:from,
+        path, landing:false, heading:0, label:describe(o) })
+    })
+    return flights
+  }, [view, places, position, queue, quotes])
   const target = stars.find(s => s.id === selected)
   const zoom = (by: number) => move(keep({ x:target?.x ?? camera.x, y:target?.y ?? camera.y, zoom:Math.min(16, Math.max(1,camera.zoom * by)) },side))
   return <div className={`practiceMap${lit ? " lit" : ""}`}>
     <Light view={view} places={places} camera={camera} size={side} unit={K} eyes={0} color={ownColor} match={seed} matter={rules.matter ?? 300} echoes={[]} onReady={setLit} />
-    <Galaxy size={side} camera={camera} onCamera={move} stars={stars} selected={selected} onSelect={pick} lit={lit} />
+    <Galaxy size={side} camera={camera} onCamera={move} flights={routes} stars={stars} selected={selected} onSelect={pick} lit={lit} />
     <div className="adjust"><button aria-label="Zoom in" onClick={() => zoom(1.7)}>+</button>
       <button aria-label="Zoom out" onClick={() => zoom(.6)}>−</button>
       <button onClick={() => move(undefined)}>Fit</button></div>
@@ -137,6 +159,8 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
   const [queue, setQueue] = useState<Order[]>([])
   const [problem, report] = useState('')
   const [speed, pace] = useState<'slow' | 'half' | 'fast'>('half')
+  const [source, launchFrom] = useState('')
+  const [waypoint, detour] = useState('')
   const [amount, spend] = useState(5)
   const [target, direct] = useState('')
   const [message, write] = useState('')
@@ -145,6 +169,11 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
   const own = b.worlds.find(w => w.star === selected)
   const star = sorted.find(s => s.star === selected)
   const trace = useMemo(() => star ? readings([...past, view], star.star) : [], [past, view, star])
+  const from = b.worlds.find(w => w.star === source)?.star
+  // Automatic launch uses the nearest supplied origin to the waypoint. Choosing an
+  // owned origin itself would make a zero-length first leg.
+  const stops = [...(from ? b.worlds : []), ...sorted].filter(s => s.star !== selected && s.star !== from)
+  const via = stops.find(s => s.star === waypoint)?.star
   const quotes = useMemo(() => engine.quote(b.turn, queue), [engine, b.turn, queue])
   const energy = b.energy - quotes.reduce((sum,q) => sum + q.energy, 0)
   function change(orders: Order[]) {
@@ -173,7 +202,7 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
     </div>
     <div className="bridge">
       <div className="observatory">
-        <Chart position={position} selected={selected} pick={pick} seed={seed} />
+        <Chart position={position} queue={queue} quotes={quotes} selected={selected} pick={pick} seed={seed} />
         <div className="mapKey"><span>● Your worlds</span><span>◌ Possible life</span><span>Select a star to plan</span></div>
         <div className="bulletin">
           <h2>Incoming light</h2>
@@ -181,7 +210,9 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
           {b.urgent.map((text,i) => <p key={i} className="urgent">{text}</p>)}
           {b.events.map((e,i) => <p key={i}>{!b.urgent.includes(e.text) && e.text}{e.message && <q>{e.message.text}</q>}</p>)}
           {b.turn > 1 && !b.urgent.length && !b.events.length && <p className="quiet">No new signals this turn.</p>}
-          {b.craft.map(c => <button key={c.id} onClick={() => pick(c.to)}>{c.cargo} → {c.to} · T{c.arrives}</button>)}
+          {b.craft.map((c,i) => <button key={c.id} onClick={() => pick(c.to)}>{c.cargo} · {c.from}
+            {position.flights[i]?.via && ' → ' + position.flights[i].via} → {c.to} · T{c.arrives}</button>)}
+          {queue.some(o => o.do === 'launch') && <small className="routeHint">Dashed paths show queued flights. Solid paths show craft in transit.</small>}
         </div>
         {past.length > 0 && <details className="inbox"><summary>Earlier reports</summary>
           {[...past].reverse().map(({ briefing: r }) => <div key={r.turn}>
@@ -217,8 +248,19 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
             <label>Launch speed<select value={speed} onChange={e => pace(e.target.value as typeof speed)}>
               <option value="slow">Slow · ¼ light speed</option><option value="half">Standard · ½ light speed</option><option value="fast">Fast · ¾ light speed</option>
             </select></label>
+            <details className="course"><summary>Route · {from ?? 'Automatic'}{via && ' via ' + via}</summary>
+              <div className="duo">
+                <label>Launch from<select value={from ?? ''} onChange={e => launchFrom(e.target.value)}>
+                  <option value="">Nearest able</option>{b.worlds.map(w => <option key={w.star}>{w.star}</option>)}
+                </select></label>
+                <label>Waypoint<select value={via ?? ''} onChange={e => detour(e.target.value)}>
+                  <option value="">Direct</option>{stops.map(s => <option key={s.star}>{s.star}</option>)}
+                </select></label>
+              </div>
+              <small className="quiet">A waypoint changes the incoming bearing. Check the extra flight time before committing.</small>
+            </details>
             <div className="duo">{(['settlers','probe','relay','weapon'] as const).map(cargo =>
-              <div key={cargo}>{order({do:'launch',to:star.star,cargo,speed}, cargo[0].toUpperCase()+cargo.slice(1))}</div>)}</div>
+              <div key={cargo}>{order({do:'launch',to:star.star,cargo,speed,from,via}, cargo[0].toUpperCase()+cargo.slice(1))}</div>)}</div>
             <small className="quiet">T marks arrival. Settlers claim empty stars. Probes report back. Relays carry messages. Weapons can destroy worlds.</small>
           </>}
           {selected && <details><summary>Research</summary>
@@ -246,12 +288,14 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
           </select></label>
           {!queue.length && <p className="quiet">{suggestion.length ? 'Preview the suggested orders or end the turn to bank energy.' : 'This adviser suggests saving your energy.'}</p>}
           {queue.map((o,i) => <div className="standingRow" key={i}><div>{describe(o)}{o.do === 'speak' && <q>{o.text}</q>}
-            <small className="quiet">{fmt(quotes[i].energy)} E · {fmt(quotes[i].heat)} heat{quotes[i].at && ' at ' + quotes[i].at}{quotes[i].arrives && ' · arrives T' + quotes[i].arrives}</small></div>
+            <small className="quiet">{fmt(quotes[i].energy)} E · {fmt(quotes[i].heat)} heat{quotes[i].at && ' at ' + quotes[i].at}{quotes[i].arrives && ' · arrives T' + quotes[i].arrives}</small>
+            {o.do === 'launch' && <small className="quiet">{quotes[i].warning} turns of possible launch warning</small>}
+            {(quotes[i].arrives ?? 0) > b.turns && <small className="urgent">Arrives after the final turn</small>}</div>
             <button aria-label={'Remove order ' + (i+1)} onClick={() => change(queue.filter((_,n) => n !== i))}>×</button></div>)}
           {problem && <p role="alert" className="problem">{problem}</p>}
-          <button className="primary" onClick={() => { onPlay(queue); setQueue([]); report(''); direct('') }}>End turn {b.turn}</button>
+          <button className="primary" onClick={() => { onPlay(queue); setQueue([]); report(''); direct(''); detour(''); launchFrom('') }}>End turn {b.turn}</button>
           <div className="standingRow"><button disabled={!queue.length} className="link" onClick={() => change([])}>Clear orders</button>
-            <button disabled={b.turn === 1} className="link" onClick={() => { setQueue([]); report(''); direct(''); undo() }}>Undo last turn</button></div>
+            <button disabled={b.turn === 1} className="link" onClick={() => { setQueue([]); report(''); direct(''); detour(''); launchFrom(''); undo() }}>Undo last turn</button></div>
         </section>
       </div>
     </div>

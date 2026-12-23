@@ -11,7 +11,8 @@ export const advisers = {
   refuge: 'Refuge · Prepare a quiet escape',
 }
 export type Adviser = keyof typeof advisers
-export type Position = { view: View; size: number; suggestions: Record<Adviser, Order[]>; rules: Replay['game']['rules'] }
+export type Track = { id: string; via: string | null; x: number; y: number; heading: number }
+export type Position = { flights: Track[]; view: View; size: number; suggestions: Record<Adviser, Order[]>; rules: Replay['game']['rules'] }
 export type Snapshot = Position | { replay: Replay; views: View[] }
 export type Quote = components['schemas']['Quote']
 type Exports = {

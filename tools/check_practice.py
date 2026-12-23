@@ -42,6 +42,16 @@ def check(browser, origin, width, length):
     assert page.get_by_label("Selected star").input_value() != home
     page.locator(".choice").filter(has_text="Observe").click()
     button("Remove order 1").click()
+    page.locator(".course summary").click()
+    page.get_by_label("Waypoint").select_option(index=1)
+    page.get_by_label("Launch speed").select_option("slow")
+    page.locator(".choice").filter(has_text="Probe").click()
+    preview = page.locator(".flight.planned polyline")
+    assert len(preview.get_attribute("points").replace(",", " ").split()) == 6
+    button("End turn 1").click()
+    page.locator(".flight.probe").wait_for()
+    assert not preview.count()
+    button("Undo last turn").click()
     page.get_by_label("Selected star").select_option(home)
     page.locator(".choice").filter(has_text="Grow").click()
     button("End turn 1").click()

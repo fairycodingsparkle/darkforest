@@ -8,8 +8,9 @@
 2. Queue a move and check its cost. The energy counter deducts queued orders. Remove an order to free those funds. **End turn** resolves all civilizations together. An empty turn banks energy.
 3. Select a nearby star. **Observe** improves the next reading quietly. **Ping** gives you a dated report and alerts whoever lives there. The map shows your evidence. Even an exact reading can be out of date.
 4. Send **Settlers** early enough to arrive before your home runs out. A ship arriving after the final turn cannot help you win. Every extra settlement increases the price of the next settler launch.
-5. Check Incoming light for new discoveries and threats. Open Earlier reports to revisit old events. Research, send messages, fortify a threatened settlement or invest spare energy in a monument.
-6. After the last turn, open the replay. Compare the truth with the information available to you at the start of each turn. If you went extinct, the remaining rivals finished the game automatically.
+5. Open **Route** to select an origin or an optional waypoint. Automatic launch chooses a supplied world nearest the first stop. If you want to route through one of your own worlds, pick a different launch origin first. A waypoint changes the incoming bearing and can add travel time. Check the arrival turn and possible warning before ending the turn. Dashed lines mark queued orders, solid lines show your own flights after launch. Incoming light lists their destinations and arrival turns.
+6. Check Incoming light for new discoveries and threats. Open Earlier reports to revisit old events. Research, send messages, fortify a threatened settlement or invest spare energy in a monument.
+7. After the last turn, open the replay. Compare the truth with the information available to you at the start of each turn. If you went extinct, the remaining rivals finished the game automatically.
 
 You can undo a turn, retry the last decision after a loss or choose a different adviser. Suggest plan queues an adviser's orders for you to edit. All advisers work from the same briefing and survey that you see. They cannot inspect the true galaxy.
 
