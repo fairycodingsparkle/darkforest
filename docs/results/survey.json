@@ -1,0 +1,206 @@
+{
+  "maps": [
+    {
+      "seed": "survey-1",
+      "roster_minus_blind": {
+        "Llama 3.1": -0.6,
+        "Mistral Nemo": -1.39
+      }
+    },
+    {
+      "seed": "survey-2",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.15,
+        "Mistral Nemo": -0.16
+      }
+    },
+    {
+      "seed": "survey-3",
+      "roster_minus_blind": {
+        "Llama 3.1": 1.225,
+        "Mistral Nemo": -1.48
+      }
+    },
+    {
+      "seed": "survey-4",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.765,
+        "Mistral Nemo": -0.1
+      }
+    },
+    {
+      "seed": "survey-5",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.12,
+        "Mistral Nemo": 1.39
+      }
+    },
+    {
+      "seed": "survey-6",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.96,
+        "Mistral Nemo": 1.37
+      }
+    },
+    {
+      "seed": "survey-7",
+      "roster_minus_blind": {
+        "Llama 3.1": -1.22,
+        "Mistral Nemo": 0.04
+      }
+    },
+    {
+      "seed": "survey-8",
+      "roster_minus_blind": {
+        "Llama 3.1": -0.025,
+        "Mistral Nemo": 1.37
+      }
+    },
+    {
+      "seed": "survey-9",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.155,
+        "Mistral Nemo": -0.08
+      }
+    },
+    {
+      "seed": "survey-10",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.0,
+        "Mistral Nemo": -0.03
+      }
+    },
+    {
+      "seed": "survey-11",
+      "roster_minus_blind": {
+        "Llama 3.1": 0.05,
+        "Mistral Nemo": -0.02
+      }
+    },
+    {
+      "seed": "survey-12",
+      "roster_minus_blind": {
+        "Llama 3.1": -0.37,
+        "Mistral Nemo": 0.09
+      }
+    },
+    {
+      "seed": "survey-13",
+      "roster_minus_blind": {
+        "Llama 3.1": 2.835,
+        "Mistral Nemo": -0.02
+      }
+    },
+    {
+      "seed": "survey-14",
+      "roster_minus_blind": {
+        "Llama 3.1": 2.08,
+        "Mistral Nemo": 0.06
+      }
+    },
+    {
+      "seed": "survey-15",
+      "roster_minus_blind": {
+        "Llama 3.1": -0.1,
+        "Mistral Nemo": 0.04
+      }
+    },
+    {
+      "seed": "survey-16",
+      "roster_minus_blind": {
+        "Llama 3.1": 2.425,
+        "Mistral Nemo": -1.53
+      }
+    }
+  ],
+  "players": [
+    {
+      "name": "Llama 3.1",
+      "model": "llama3.1:8b",
+      "blind": {
+        "games": 32,
+        "wins": 32,
+        "qualified": 32,
+        "mean_legacy": 24.2728,
+        "mean_rank": 1.0,
+        "calls": 321,
+        "fallbacks": 0,
+        "errors": 0,
+        "rejections": 0,
+        "games_with_contact": 31,
+        "messages": 39,
+        "weapons": 0,
+        "likely_readings": 26,
+        "occupied_readings": 26,
+        "likely_precision": 1.0
+      },
+      "roster": {
+        "games": 32,
+        "wins": 30,
+        "qualified": 32,
+        "mean_legacy": 24.8009,
+        "mean_rank": 1.0625,
+        "calls": 320,
+        "fallbacks": 0,
+        "errors": 0,
+        "rejections": 0,
+        "games_with_contact": 31,
+        "messages": 34,
+        "weapons": 0,
+        "likely_readings": 19,
+        "occupied_readings": 19,
+        "likely_precision": 1.0
+      },
+      "legacy_change": 0.5281,
+      "maps": {
+        "higher": 10,
+        "lower": 5,
+        "equal": 1
+      }
+    },
+    {
+      "name": "Mistral Nemo",
+      "model": "mistral-nemo:12b",
+      "blind": {
+        "games": 32,
+        "wins": 0,
+        "qualified": 32,
+        "mean_legacy": 21.0094,
+        "mean_rank": 2.0,
+        "calls": 320,
+        "fallbacks": 0,
+        "errors": 0,
+        "rejections": 0,
+        "games_with_contact": 20,
+        "messages": 154,
+        "weapons": 0,
+        "likely_readings": 33,
+        "occupied_readings": 33,
+        "likely_precision": 1.0
+      },
+      "roster": {
+        "games": 32,
+        "wins": 2,
+        "qualified": 32,
+        "mean_legacy": 20.9812,
+        "mean_rank": 1.9375,
+        "calls": 320,
+        "fallbacks": 0,
+        "errors": 0,
+        "rejections": 0,
+        "games_with_contact": 21,
+        "messages": 154,
+        "weapons": 0,
+        "likely_readings": 28,
+        "occupied_readings": 28,
+        "likely_precision": 1.0
+      },
+      "legacy_change": -0.0281,
+      "maps": {
+        "higher": 7,
+        "lower": 9,
+        "equal": 0
+      }
+    }
+  ]
+}

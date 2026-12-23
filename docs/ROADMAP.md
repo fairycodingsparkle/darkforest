@@ -47,8 +47,16 @@ Keep each experiment optional and compare the same seeds with a control. Promote
 - [x] Interstellar freight. Charge for shipment and travel time, then measure whether it sustains otherwise impossible refuges.
 - [x] Autonomous colonies. Compare light-delayed local decisions with the current shared economy.
 
-## Next evidence to collect
+## 6 · Practice and hosting
 
-- [ ] Repeat the model pilot over more maps and alternate disclosure order. Track free-form failures separately.
-- [ ] Vary map size at fixed population. Compare messaging and scarcity with model players after the scripted trials.
+- [x] Play without a server, resume or rewind a match, and open a replay at a personal turning point.
+- [x] Preview flight routes and exchange readings and blueprints. Keep draft recipients stable when changing the selected star.
+- [x] Host unlisted matches with separate join and viewing controls. Choose a population and an optional distance cost.
+- [x] Compare the long-game adviser plan with a fixed strategy on 2,000 paired maps.
+
+## Follow-up evidence
+
+- [x] Repeat the model pilot over more maps and alternate disclosure order. Track free-form failures separately.
+- [x] Vary map size at fixed population and validate the result at three other populations.
+- [ ] Compare messaging and scarcity with model players after the scripted trials.
 - [ ] Have independent reviewers assess ambiguous promises and attacks before publishing behavioral claims.
