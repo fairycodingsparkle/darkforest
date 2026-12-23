@@ -17,7 +17,7 @@ class ExportTests(unittest.TestCase):
         self.replay = self.base / f"{key}.json"
         self.game = {"id": key, "status": "finished", "outcome": {"last_turn": 0}}
         self.views = self.base / f"{key}.0.json"
-        self.views.write_text('{"views":[{}]}')
+        self.views.write_text('{"views":[{"briefing":{"turn":1}}]}')
 
     def build(self):
         self.replay.write_text(json.dumps({"game": self.game, "turns": [{"turn": 0}],
@@ -29,6 +29,22 @@ class ExportTests(unittest.TestCase):
         self.build()
         self.assertEqual({f.name for f in self.dest.iterdir()},
                          {"index.json", self.replay.name, self.views.name})
+
+    def test_briefings_match_replay(self):
+        self.game["outcome"]["last_turn"] = 2
+        self.replay.write_text(json.dumps({
+            "game": self.game, "turns": [{"turn": t} for t in range(3)],
+            "civilizations": [{"scripted": False}],
+        }))
+        for sequence in [[1, 2], [1, 2, 2], [1, 3, 2], [2, 3, 4]]:
+            with self.subTest(sequence=sequence):
+                self.views.write_text(json.dumps({"views": [{"briefing": {"turn": t}} for t in sequence]}))
+                with self.assertRaisesRegex(ValueError, "briefings"):
+                    export(self.base, self.dest)
+                self.assertFalse(self.dest.exists())
+        self.views.write_text(json.dumps({"views": [{"briefing": {"turn": t}} for t in (1, 2, 3)]}))
+        export(self.base, self.dest)
+        self.assertTrue(self.dest.is_dir())
 
     def test_credentials(self):
         self.views.write_text('{"views":[{"seat_token":"test"}]}')

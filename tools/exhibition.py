@@ -74,8 +74,14 @@ def series(public, dest, seen):
             if not player["scripted"]:
                 name = f"{key}.{i}.json"
                 views = read(public / name)
-                if not views["views"]:
-                    raise ValueError(f"empty views in {name}")
+                # The server records the opening briefing, then one after each
+                # resolution, including the final one. A gap shifts the player's
+                # perspective relative to the spectator timeline.
+                rows = views["views"]
+                if (len(rows) != len(replay["turns"]) or
+                        any(row.get("briefing", {}).get("turn") != n
+                            for n, row in enumerate(rows, start=1))):
+                    raise ValueError(f"incomplete or out-of-order briefings in {name}")
                 write(name, views)
     return index
 
