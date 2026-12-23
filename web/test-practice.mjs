@@ -18,12 +18,25 @@ function call(request) {
   return JSON.parse(Buffer.from(wasm.memory.buffer, wasm.practice_output(), len).toString())
 }
 
+// Pin the same edge cases as the native test, and preserve old browser saves.
+const fixed = { action:'start', turns:100, history:[], seed:'course-134' }
+// Historical hypot differs between Rust toolchains. Missing flags must
+// restore with the old calculation, whatever that build's result was.
+assert.deepEqual(call(fixed), call({...fixed, grid:false}))
+assert.equal(call({...fixed, grid:true}).view.briefing.capital, 'S041')
+assert.equal(call({...fixed, grid:true, seed:'course-1697'}).view.briefing.capital, 'S067')
+let edge = call({...fixed, grid:true, seed:'course-1708'})
+for (let turn = 1; !edge.replay; turn++) {
+  edge = call({ action:'play', turn, orders:edge.suggestions.sprawler })
+}
+assert.equal(edge.replay.turns[15].civs[3].orders[0].to, 'S099')
+
 for (const turns of [24, 60, 100]) {
   const started = performance.now()
   let decisions = 0, wins = 0, survivors = 0, restores = 0
   for (let i = 0; i < samples; i++) {
     const seed = 'table-' + i, history = []
-    const start = () => call({ action: 'start', seed, turns, history })
+    const start = () => call({ action: 'start', seed, turns, history, grid:true })
     let result = start()
     assert(result.view)
     assert(call({ action:'play', turn:2, orders:[] }).error)

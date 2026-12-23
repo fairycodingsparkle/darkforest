@@ -47,3 +47,11 @@ test('long practice switches after turn 60, including after a rewind or manual o
   expect(currentAdviser(defaultPlan(24), 24)).toBe('builder')
   expect(currentAdviser('refuge', 61)).toBe('refuge')
 })
+
+test('versioned challenge links keep grid geometry, legacy links keep the old layout', () => {
+  const url = new URL('https://example.org/#/practice')
+  const save = { seed:'course-134', turns:100, history:[], grid:true }
+  const link = challengeLink(url, save)
+  expect(challenge(new URL(link).hash)).toEqual({seed:save.seed, turns:100, grid:true})
+  expect(challenge('#/practice?seed=course-134&turns=100')).toEqual({seed:save.seed, turns:100})
+})

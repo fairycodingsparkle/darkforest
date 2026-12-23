@@ -30,7 +30,9 @@ def check(browser, origin, width, length):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         assert not errors, errors
 
-    page.goto(origin + "/#/practice?seed=lantern&turns=" + str(length))
+    # Existing shared links and new grid-based challenges must both round-trip.
+    suffix = "" if length == 24 else "&grid=1"
+    page.goto(origin + "/#/practice?seed=lantern&turns=" + str(length) + suffix)
     assert page.get_by_label("Galaxy seed").input_value() == "lantern"
     button("Start practice").click()
     page.get_by_role("heading", name=f"Turn 1 / {length}", exact=True).wait_for()
@@ -94,7 +96,7 @@ def check(browser, origin, width, length):
     page.get_by_text("Final standings").wait_for()
     fits()
     button("Copy starting galaxy").click()
-    assert page.evaluate("navigator.clipboard.readText()") == origin + f"/#/practice?seed=lantern&turns={length}"
+    assert page.evaluate("navigator.clipboard.readText()") == origin + f"/#/practice?seed=lantern&turns={length}" + suffix
     moment = page.locator(".decisions > button").first
     at = moment.inner_text().split()[1]
     moment.click()

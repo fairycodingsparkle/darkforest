@@ -2,7 +2,7 @@
 //! boundary during play. Save files are seeds and decisions, never serialized game state.
 use crate::{
     bots::{self, Style},
-    engine::{Game, rules::Rules, types::*},
+    engine::{Game, Geometry, rules::Rules, types::*},
 };
 use rand::RngExt;
 use serde::Deserialize;
@@ -17,6 +17,8 @@ enum Command {
         seed: String,
         turns: u32,
         history: Vec<Vec<Order>>,
+        #[serde(default)]
+        grid: bool,
     },
     Quote {
         turn: u32,
@@ -36,7 +38,7 @@ struct Table {
 }
 
 impl Table {
-    fn new(seed: &str, turns: u32) -> Result<Self, String> {
+    fn new(seed: &str, turns: u32, grid: bool) -> Result<Self, String> {
         if seed.is_empty() || seed.len() > 64 || seed.chars().any(char::is_control) {
             return Err("Choose a seed of 1–64 bytes.".into());
         }
@@ -50,7 +52,12 @@ impl Table {
             turns,
             ..Rules::default()
         };
-        let game = Game::new(seed, stars, count, rules)?;
+        let geometry = if grid {
+            Geometry::Grid
+        } else {
+            Geometry::Original
+        };
+        let game = Game::with_geometry(seed, stars, count, rules, geometry)?;
         let mut rng = game.rng("practice:styles");
         let mut opponents = Vec::new();
         while opponents.len() < count - 1 {
@@ -80,12 +87,13 @@ impl Table {
 
     fn suggestion(&self, style: Style, seat: usize) -> Submission {
         let g = &self.game;
-        bots::play(
+        bots::play_with_geometry(
             style,
             &g.briefing(seat),
             &g.survey_of(seat),
             &g.rules,
             &mut g.rng(&format!("bot:{seat}")),
+            g.geometry,
         )
     }
 
@@ -182,12 +190,13 @@ fn dispatch(table: &mut Option<Table>, cmd: Command) -> Result<Value, String> {
         seed,
         turns,
         history,
+        grid,
     } = cmd
     {
         if history.len() > turns as usize {
             return Err("Too many turns in this save.".into());
         }
-        let mut next = Table::new(&seed, turns)?;
+        let mut next = Table::new(&seed, turns, grid)?;
         for orders in history {
             next.play(next.game.turn, orders)?;
         }
@@ -254,8 +263,32 @@ mod tests {
         Command::Start {
             seed: "lantern".into(),
             turns: 24,
+            grid: true,
             history,
         }
+    }
+
+    #[test]
+    fn grid_starts_and_boundary_settlements_match_the_browser() {
+        // Exact half-turn and two-turn distances used to disagree across targets.
+        for (seed, capital) in [("course-134", "S041"), ("course-1697", "S067")] {
+            let table = Table::new(seed, 100, true).unwrap();
+            assert_eq!(table.view()["briefing"]["capital"], capital);
+        }
+        let mut table = Table::new("course-1708", 100, true).unwrap();
+        for turn in 1..=15 {
+            let orders = table.suggestion(Style::Sprawler, 0).orders;
+            table.play(turn, orders).unwrap();
+        }
+        assert_eq!(json!(table.records[15].civs[3].orders[0])["to"], "S099");
+
+        let old = serde_json::from_value(json!({
+            "action":"start", "seed":"course-134", "turns":100, "history":[]
+        }))
+        .unwrap();
+        let mut restored = None;
+        dispatch(&mut restored, old).unwrap();
+        assert_eq!(restored.unwrap().game.geometry, Geometry::Original);
     }
 
     #[test]
@@ -338,7 +371,7 @@ mod tests {
     #[test]
     fn all_lengths_validate_suggestions_and_finish_after_elimination() {
         for turns in [24, 60, 100] {
-            let mut table = Table::new("darkness", turns).unwrap();
+            let mut table = Table::new("darkness", turns, true).unwrap();
             while !table.game.over() {
                 let g = &table.game;
                 assert!(g.check(0, &table.suggestion(Style::Builder, 0)).is_ok());
@@ -350,7 +383,7 @@ mod tests {
     }
     #[test]
     fn flight_display_keeps_waypoints_private_to_the_owner() {
-        let mut table = Table::new("crossing", 24).unwrap();
+        let mut table = Table::new("crossing", 24, true).unwrap();
         let survey = table.game.survey_of(0);
         let via = survey[0].star;
         let to = survey[1].star;
@@ -403,7 +436,7 @@ mod tests {
                 let stats: Vec<_> = (0..samples)
                     .into_par_iter()
                     .map(|i| {
-                        let mut table = Table::new(&format!("adviser-{i}"), turns).unwrap();
+                        let mut table = Table::new(&format!("adviser-{i}"), turns, true).unwrap();
                         while !table.game.over() {
                             let orders = table.suggestion(style, 0).orders;
                             table.play(table.game.turn, orders).unwrap();
@@ -438,7 +471,7 @@ mod strategy_study {
             .into_par_iter()
             .map(|i| {
                 [false, true].map(|switch| {
-                    let mut table = Table::new(&format!("course-{i}"), 100).unwrap();
+                    let mut table = Table::new(&format!("course-{i}"), 100, true).unwrap();
                     while !table.game.over() {
                         let t = table.game.turn;
                         let style = match (switch, t) {
