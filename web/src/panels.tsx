@@ -93,13 +93,16 @@ export function FeedModule({ data, talk, moments, now, color, all, setAll, onTur
 }
 
 /** Play, step and scrub, with a mark on every turn when something big happened. */
-export function Timeline({ turn, last, playing, live, following, marks, onPlay, onTurn, onLive }: { turn: number; last: number; playing: boolean; live: boolean; following: boolean; marks: Map<number, boolean>; onPlay: () => void; onTurn: (t: number) => void; onLive: () => void }) {
+export function Timeline({ speed, onSpeed, turn, last, playing, live, following, marks, onPlay, onTurn, onLive }: { speed: number; onSpeed: (rate: number) => void; turn: number; last: number; playing: boolean; live: boolean; following: boolean; marks: Map<number, boolean>; onPlay: () => void; onTurn: (t: number) => void; onLive: () => void }) {
   return (
     <div className="timeline">
       <button className="go" aria-label={playing ? 'Pause' : 'Play'} onClick={onPlay}><Icon name={playing ? 'pause' : 'play'} /></button>
       <button className="plain" aria-label="Turn back" disabled={turn === 0} onClick={() => onTurn(turn - 1)}><Icon name="back" /></button><button className="plain" aria-label="Turn on" disabled={turn >= last} onClick={() => onTurn(turn + 1)}><Icon name="on" /></button>
       <div className="track"><div className="marks" aria-hidden="true">{[...marks].map(([t, bad]) => <i key={t} className={bad ? 'alarm' : ''} style={{ left: `${(t / Math.max(1, last)) * 100}%` }} />)}</div>
         <input type="range" min={0} max={last} value={turn} aria-label="Turn" aria-valuetext={turn ? `Turn ${turn}` : 'Setup'} style={{ '--at': `${(turn / Math.max(1, last)) * 100}%` } as CSSProperties} onChange={e => onTurn(Number(e.target.value))} /></div>
+      <select aria-label="Playback speed" className="rate" title="Playback speed" value={speed} onChange={e => onSpeed(Number(e.target.value))}>
+        {[.5, 1, 1.5, 2, 4].map(r => <option key={r} value={r}>{r}×</option>)}
+      </select>
       <span className="now"><b>{turn}</b>/{last}</span>{live && (following ? <span className="live">Live</span> : <button onClick={onLive}>Go live</button>)}
     </div>)
 }

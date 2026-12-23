@@ -10,6 +10,7 @@ import './insights.css'
 interface Props {
   data: Replay; game: PublicGame; token?: string; turn: number; eyes: number | null; selected: string | null
   agents: number[]; color: (n: number) => string; talk: Talk[]; onStar: (id: string) => void
+  hidden: boolean; reveal?: (show: boolean) => void
   auto: boolean; setAuto: (on: boolean) => void
   highlights: Highlight[]; touring: boolean; onTour: () => void; onJump: (h: Highlight) => void
 }
@@ -26,7 +27,8 @@ export function Insights(props: Props) {
         <button key={label} aria-pressed={label === tab} onClick={() => setTab(label)}>{label}</button>)}
     </div>
     {tab === 'Highlights' && <>
-      {story && <p className="story">{story}</p>}
+      {props.reveal && <label className="check"><input type="checkbox" checked={!props.hidden} onChange={e => props.reveal?.(e.target.checked)} />Show final result and future events</label>}
+      {!props.hidden && story && <p className="story">{story}</p>}
       <div className="transport">
         <button className="tour" aria-pressed={touring} disabled={!highlights.length} onClick={onTour}>{touring ? 'Stop highlights' : 'Play highlights'}</button>
         <label className="check" title="Follow events in regular playback and live matches">
@@ -34,8 +36,9 @@ export function Insights(props: Props) {
         </label>
       </div>
       {highlights.length ? <>
+        <small className="quiet">Space to play or pause · Arrow keys to step</small>
         <div className="scroll">{highlights.map(h => <button key={h.turn} className="moment" aria-current={h.turn === turn} onClick={() => onJump(h)}>
-          <span className="num">T{h.turn}</span><span>{h.text}</span>
+          <span className="num">T{h.turn}</span><span>{props.hidden && h.turn > turn ? 'Jump to highlight' : h.text}</span>
         </button>)}</div>
       </> : <p className="quiet">No highlights yet.</p>}
     </>}

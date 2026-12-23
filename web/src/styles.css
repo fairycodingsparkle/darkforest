@@ -103,3 +103,9 @@ figcaption { font-size: .8rem; color: var(--dim); min-height: 2.6em; } figcaptio
 }
 @media (prefers-contrast: more) { .nebula { display: none; } }
 @media (max-width: 700px) { .nebula::after { background: linear-gradient(rgb(13 20 17 / .15), rgb(13 20 17 / .7) 45%, var(--bg)); } main.lobby { grid-template-columns: minmax(0, 1fr); padding-top: 24px; } .create { grid-template-columns: minmax(0, 1fr); } .galaxy text { font-size: 2.9px; } .games a { grid-template-columns: minmax(0, 1fr) auto; } .copy { flex-direction: column; } .bar { padding: 8px; } .eyes { width: 100%; overflow-x: auto; } .eyes button { flex: 1 0 auto; padding: 4px 9px; } .timeline { padding: 6px 8px; } button:not(.star-id, .when, .filter, .plan), input, select { min-height: 40px; } .zoom button, .plain, .go { min-width: 40px; justify-content: center; align-items: center; } }
+.timeline .rate { font: .82rem var(--mono); padding: 5px 2px; }
+@media (max-width: 440px) {
+  .timeline { gap: 3px; padding-inline: 6px; }
+  .timeline .plain { padding: 4px 2px; }
+  .timeline .now { min-width: 0; font-size: .76rem; }
+}

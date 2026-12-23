@@ -22,14 +22,36 @@ def read(path):
             raise ValueError(f"private field in {path.name}")
         return obj
 
-    return json.loads(path.read_text(), object_hook=check)
+    data = json.loads(path.read_text(), object_hook=check)
+    # Match known game credentials even inside quoted or escaped chat text.
+    if re.search(r"(?:host|seat|spec)_[0-9a-f]{48}", json.dumps(data)):
+        raise ValueError(f"game credential in {path.name}")
+    return data
 
 
-def export(public, dest):
+def export(public, dest, additional=()):
+    """A single shared replay directory keeps old bookmarks valid across series."""
+    if dest.exists():
+        raise ValueError("use a new export directory")
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        stage = Path(tmp) / "season"
+        stage.mkdir()
+        seen = set()
+        indexes = [series(path, stage, seen) for path in [public, *additional]]
+        index = indexes[0]
+        if len(indexes) > 1:
+            index["additional"] = indexes[1:]
+        (stage / "index.json").write_text(json.dumps(index, separators=(",", ":"), allow_nan=False))
+        stage.rename(dest)
+
+
+def series(public, dest, seen):
     index = read(public / "index.json")
     if not index["matches"]:
         raise ValueError("no completed matches")
-    dest.mkdir()
+    if "additional" in index:
+        raise ValueError("use runner exports, not a previously assembled archive")
 
     def write(name, data):
         (dest / name).write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
@@ -38,10 +60,14 @@ def export(public, dest):
         key = match["id"]
         if not re.fullmatch("[0-9a-f]{12}", key):
             raise ValueError("unexpected match ID")
+        if key in seen:
+            raise ValueError(f"duplicate match {key}")
+        seen.add(key)
         replay = read(public / f"{key}.json")
         game = replay["game"]
         if (game["id"] != key or game["status"] != "finished" or
-                len(replay["turns"]) != game["outcome"]["last_turn"] + 1):
+                len(replay["turns"]) != game["outcome"]["last_turn"] + 1 or
+                any(t.get("turn") != n for n, t in enumerate(replay["turns"]))):
             raise ValueError("only complete finished replays are eligible")
         write(f"{key}.json", replay)
         for i, player in enumerate(replay["civilizations"]):
@@ -51,20 +77,22 @@ def export(public, dest):
                 if not views["views"]:
                     raise ValueError(f"empty views in {name}")
                 write(name, views)
-    write("index.json", index)
+    return index
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("public", type=Path, help="public/ subdirectory of a completed season")
     parser.add_argument("output", type=Path, help="new directory, outside the repository")
+    parser.add_argument("--also", type=Path, action="append", default=[],
+                        help="another finished season with separate standings (repeatable)")
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists() or output.is_relative_to(ROOT):
         parser.error("use a new directory outside the repository")
     subprocess.run(["npm", "run", "build", "--", "--base", "./", "--outDir", str(output)],
                    cwd=ROOT / "web", env={**os.environ, "VITE_EXHIBITION": "1", "VITE_API_URL": ""}, check=True)
-    export(args.public, output / "season")
+    export(args.public, output / "season", args.also)
     for family in ("sans", "mono", "serif"):
         license_path = ROOT / "web/node_modules/@fontsource" / f"ibm-plex-{family}" / "LICENSE"
         (output / f"LICENSE-ibm-plex-{family}.txt").write_bytes(license_path.read_bytes())

@@ -46,3 +46,11 @@ cargo build --release --locked --bin balance
 target/release/balance 200 --seed 5000 --vary '{"distance_upkeep":3}' --vary '{"matter":225}' --vary '{"beam_cost":1000}'
 target/release/balance 100 --stars 576 --civs 48 --seed 5000
 ```
+
+## Watch without learning the outcome
+
+Choose **Play from turn 1**. The winner, recap, future event labels and future score history remain hidden while you watch. Use **Show final result and future events** in the Highlights panel to reveal them. On the library page, **Reveal standings** opens the results for the selected series. Profiles link to the finished game.
+
+Change playback speed from 0.5× to 4× on the timeline. With focus outside a control, use Space to play or pause, the arrow keys to step a turn, Home to jump to setup and End to reach the result. A shared turn link reopens the selected turn, star and perspective without watch credentials.
+
+To publish another series alongside the original, pass `--also path/to/second/public` to the builder. Repeat the option for more series. Each series keeps its own entrants and standings. Order the series consistently to preserve their numbered links. Match links keep working as long as their match IDs remain in the collection. Use unique match IDs across all inputs. Review all series before publication.

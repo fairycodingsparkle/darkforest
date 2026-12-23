@@ -11,3 +11,8 @@
 .profile summary { cursor: pointer; }
 .profile summary span { float: right; color: var(--accent); font-family: var(--mono); }
 .profile p { margin-top: 8px; overflow-wrap: anywhere; }
+.results > summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--accent); }
+.results > p { margin: 8px 0 16px; }
+.seriesList { display: flex; flex-wrap: wrap; gap: 8px; margin: auto; max-width: 1060px; padding: 18px 16px 0; }
+.seriesList a { text-decoration: none; padding: 9px 12px; background: var(--panel); color: var(--dim); border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
+.seriesList a[aria-current], .seriesList a:hover { color: var(--accent); border-color: currentColor; }
