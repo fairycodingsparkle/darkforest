@@ -7,7 +7,7 @@ import { Deck } from './Watch'
 import { HeatChart } from './charts'
 import { Copy } from './bits'
 import { describe, readings } from './logic'
-import { advisers, type Adviser, challenge, challengeLink, daily, debrief, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
+import { advisers, currentAdviser, defaultPlan, type Plan, challenge, challengeLink, daily, debrief, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
 import { Letter, Transmit } from './Transmit'
 import './practice.css'
 
@@ -176,7 +176,8 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
 }) {
   const { view, suggestions } = position
   const b = view.briefing
-  const [adviser, consult] = useState<Adviser>(b.turns === 100 ? 'refuge' : b.turns === 60 ? 'sprawler' : 'builder')
+  const [plan, consult] = useState<Plan>(() => defaultPlan(b.turns))
+  const adviser = currentAdviser(plan, b.turn)
   const suggestion = suggestions[adviser]
   const [focus, pick] = useState<string>()
   const [queue, setQueue] = useState<Order[]>([])
@@ -307,9 +308,11 @@ function Table({ past, position, seed, engine, onPlay, undo, back }: {
         </section>
         <section className="console turnPlan" id="practice-orders" tabIndex={-1}><div className="standingRow"><h2>Orders · {queue.length}</h2>
           <button disabled={!!queue.length || !suggestion.length} onClick={() => change(suggestion)}>Suggest plan</button></div>
-          <label>Adviser<select value={adviser} onChange={e => consult(e.target.value as Adviser)}>
+          <label>Adviser<select value={plan} onChange={e => consult(e.target.value as Plan)}>
+            {b.turns === 100 && <option value="switch">Sprawler → Raider after turn 60</option>}
             {Object.entries(advisers).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select></label>
+          {plan === 'switch' && <small className="quiet" aria-live="polite">{advisers[adviser]}</small>}
           {!queue.length && <p className="quiet">{suggestion.length ? 'Preview the suggested orders or end the turn to bank energy.' : 'This adviser suggests saving your energy.'}</p>}
           {queue.map((o,i) => <div className="standingRow" key={i}><div>{describe(o)}{o.do === 'speak' && <><q>{o.text}</q>
               {o.terms && <small>Agreement · </small>}

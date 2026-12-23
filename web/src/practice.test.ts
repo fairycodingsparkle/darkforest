@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { debrief, challenge, challengeLink, daily } from './practice'
+import { currentAdviser, defaultPlan, debrief, challenge, challengeLink, daily } from './practice'
 import type { TurnRecord } from './api'
 
 test('practice links only share an initial galaxy', () => {
@@ -37,4 +37,13 @@ test('the debrief counts only our lost worlds and ends at our last decision', ()
     [1, 'A'], [1, 'B'], [2, 'B'], [2, 'D'], [2, undefined], [2, undefined],
   ])
   expect(out.moments.at(-1)?.text).toContain('+3')
+})
+
+test('long practice switches after turn 60, including after a rewind or manual override', () => {
+  const long = defaultPlan(100)
+  expect(currentAdviser(long, 61)).toBe('raider')
+  expect(currentAdviser(long, 60)).toBe('sprawler')
+  expect(currentAdviser(defaultPlan(60), 60)).toBe('sprawler')
+  expect(currentAdviser(defaultPlan(24), 24)).toBe('builder')
+  expect(currentAdviser('refuge', 61)).toBe('refuge')
 })

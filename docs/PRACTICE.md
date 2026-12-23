@@ -62,6 +62,21 @@ We played each strategy on 500 identical starts per length using seeds `adviser-
 | Trader | 170 | 33 | 40 |
 | Refuge | 174 | 51 | 96 |
 
-Builder is the short-game default. It tied with Sprawler and Refuge. Sprawler is the medium-game default. Refuge leads long games, where rapid expansion tends to exhaust supplies. Raider qualified in 467 of the 500 long games but won only 20. Survival alone often leaves a civilization behind on legacy.
+Builder is the short-game default. It tied with Sprawler and Refuge. Sprawler is the medium-game default. Refuge leads the fixed strategies in long games, where rapid expansion tends to exhaust supplies. Raider qualified in 467 of the 500 long games but won only 20. Survival alone often leaves a civilization behind on legacy.
 
 Reproduce this study with `cargo test --locked --manifest-path server/Cargo.toml --lib adviser_trials -- --ignored --nocapture`. These results describe the practice presets and scripted rivals only.
+
+## Switching advisers in long games
+
+The 100-turn default suggests Sprawler orders through turn 60, then Raider orders from turn 61. You can always select a fixed adviser or edit the suggested orders. Rewinding across turn 60 also rewinds the switch.
+
+To choose this sequence, we screened 27 plans on 200 starts. We compared three fixed policies (Refuge, Raider and Sprawler) and each ordered pair of different policies switching after turn 20, 40, 60 or 80. Sprawler followed by Raider won 51 of 200 games. It led again on a separate 600 starts with 158 wins. We then compared that sequence with the strongest fixed adviser on another 2,000 maps. Each pair shared the same opening, opponents and random streams.
+
+| Plan | Wins | Qualified | Mean legacy |
+| --- | ---: | ---: | ---: |
+| Refuge | 390 | 720 | 429.18 |
+| Sprawler then Raider | 571 | 986 | 444.09 |
+
+Both plans won on 177 maps. Switching won on 394 maps where Refuge lost, while Refuge won on 213 maps where switching lost. The difference was 9.05 percentage points. This applies to the 100-turn practice preset and says little about games with human opponents.
+
+Reproduce the final comparison with `RAYON_NUM_THREADS=4 cargo test --release --locked --manifest-path server/Cargo.toml --lib switch_trials -- --ignored --nocapture`. It uses seeds `course-0` through `course-1999`.
