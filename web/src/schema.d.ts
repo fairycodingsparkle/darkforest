@@ -721,6 +721,11 @@ export interface components {
         };
         Rules: {
             /**
+             * @description Settlers can recover a dated record of a former settlement's destruction or abandonment.
+             * @default false
+             */
+            archaeology?: boolean;
+            /**
              * Format: double
              * @default 1
              */

@@ -326,3 +326,24 @@ fn a_match_ended_early_keeps_its_replay() {
     assert_eq!(code(&s.get(&format!("{u}/replay"), None)), (403, "locked"));
     s.close();
 }
+
+#[test]
+fn mirrored_matches_keep_the_same_draw_but_not_credentials() {
+    let dir = temp();
+    let s = Server::open(&dir.path().join("mirror.db"));
+    let settings = json!({"agents": 2, "private": true, "live_spectators": true, "seed": "pair 1"});
+    let (a, first, seats) = s.start(settings.clone());
+    let (b, second, other) = s.start(settings);
+    assert_ne!(seats, other);
+    assert_ne!(first["host_token"], second["host_token"]);
+    assert_ne!(first["spectator_token"], second["spectator_token"]);
+    let opening = |u: &str, made: &Value| {
+        let (status, replay) = s.get(&format!("{u}/replay"), made["spectator_token"].as_str());
+        assert_eq!(status, 200);
+        assert!(replay["turns"][0]["worlds"].is_object());
+        assert!(replay["game"]["seed"].is_null());
+        (replay["civilizations"].clone(), replay["stars"].clone(), replay["turns"][0].clone())
+    };
+    assert_eq!(opening(&a, &first), opening(&b, &second));
+    s.close();
+}

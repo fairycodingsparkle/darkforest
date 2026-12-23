@@ -30,6 +30,29 @@ impl Game {
         }).collect()
     }
 
+    pub(super) fn known_posts(&self, civ: Civ, cargo: Cargo) -> Vec<PostView> {
+        let legacy;
+        let reports = match &self.post_reports {
+            Some(reports) => reports,
+            None => {
+                legacy = self.legacy_posts();
+                &legacy
+            }
+        };
+        let mut posts: Vec<PostView> = vec![];
+        for r in reports {
+            if r.owner != civ || r.cargo != cargo || r.ready > self.turn || r.post.until < self.turn || r.lost.is_some_and(|t| t <= self.turn) {
+                continue;
+            }
+            // A replacement only extends the known lifetime once its own report arrives.
+            if cargo == Cargo::Relay {
+                posts.retain(|p| p.star != r.post.star);
+            }
+            posts.push(r.post.clone());
+        }
+        posts
+    }
+
     /// The briefing for the turn now being decided. This and `survey_of` are the only ways information reaches a player.
     pub fn briefing(&self, civ: Civ) -> Briefing {
         let c = &self.civs[civ];
@@ -51,12 +74,11 @@ impl Game {
             let level = c.tech[f.i()];
             (f, TechView { level, progress: round(c.progress[f.i()], 1), next_cost: self.next_cost(civ, f), blueprint: c.blueprints.iter().any(|b| b.field == f && b.level > level) })
         }).collect();
-        let post = |list: &[Post]| list.iter().filter(|p| p.owner == civ).map(|p| PostView { star: p.star, until: p.until }).collect();
         Briefing {
             turn: self.turn, turns: self.rules.turns, alive: c.alive, urgent: self.urgent(civ, &worlds), events: c.events.clone(), energy: spendable(c.energy), income: round(c.income, 1), legacy: round(c.legacy, 2), legacy_last_turn: round(c.legacy_last, 2),
             capital: c.capital, rescue_until: c.homeless.filter(|_| c.alive).map(|h| h + RESCUE_TURNS), tech, worlds, nearby,
             craft: self.craft.iter().filter(|k| k.owner == civ).map(|k| CraftView { id: format!("C{}", k.no), cargo: k.cargo, from: k.from, to: k.to, launched: k.launched, arrives: k.arrives }).collect(),
-            probes: post(&self.probes), relays: post(&self.relays), standing: c.standing.clone(), identities: c.aliases.iter().map(|a| self.identity(civ, a)).collect(), contacts: c.contacts.keys().cloned().collect(), next_settlers_surcharge: self.surcharge(civ, 0),
+            probes: self.known_posts(civ, Cargo::Probe), relays: self.known_posts(civ, Cargo::Relay), standing: c.standing.clone(), identities: c.aliases.iter().map(|a| self.identity(civ, a)).collect(), contacts: c.contacts.keys().cloned().collect(), next_settlers_surcharge: self.surcharge(civ, 0),
         }
     }
 

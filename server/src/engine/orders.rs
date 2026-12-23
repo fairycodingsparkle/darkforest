@@ -2,7 +2,7 @@
 use super::*;
 
 /// What a submission has used up so far.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Plan {
     spent: f64,
     grown: BTreeMap<Star, i32>,
@@ -69,8 +69,11 @@ impl Game {
             None => to.map_or(self.civs[civ].capital, |t| self.nearest(civ, t)).ok_or_else(|| "You hold no world to act from.".into()),
         }
     }
+    pub(super) fn can_supply(&self, civ: Civ, star: Star) -> bool {
+        self.stars[star.i()].matter > self.upkeep(civ, star)
+    }
     fn has_relay(&self, civ: Civ, s: Star) -> bool {
-        self.relays.iter().any(|r| r.owner == civ && r.star == s && r.until >= self.turn)
+        self.known_posts(civ, Cargo::Relay).iter().any(|r| r.star == s)
     }
     /// Spending shows as heat, less with better efficiency.
     fn waste(&self, civ: Civ, energy: f64) -> f64 {
@@ -97,13 +100,24 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     fn route_after(&self, civ: Civ, cargo: Cargo, speed: Speed, from: Option<Star>, via: Option<Star>, to: Star, planned: i32) -> Result<(Star, Quote), String> {
         self.known(to)?;
-        let from = self.origin(civ, from, Some(via.filter(|v| v.i() < self.stars.len()).unwrap_or(to)))?;
+        let toward = via.unwrap_or(to);
+        self.known(toward)?;
+        let from = if let Some(s) = from {
+            self.mine(civ, s)?;
+            if !self.can_supply(civ, s) {
+                return Err(format!("{s} cannot pay upkeep and launch."));
+            }
+            s
+        } else {
+            self.worlds(civ).into_iter().filter(|s| self.can_supply(civ, *s))
+                .min_by(|a, b| self.distance(*a, toward).total_cmp(&self.distance(*b, toward)))
+                .ok_or_else(|| "No world can pay upkeep and launch.".to_string())?
+        };
         if from == to {
             return Err("A craft must go to another star.".into());
         }
         let mut path = self.distance(from, to);
         if let Some(v) = via {
-            self.known(v)?;
             if v == from || v == to {
                 return Err("via must be a third star.".into());
             }
@@ -127,7 +141,10 @@ impl Game {
         let q = match o {
             Order::Grow { world, levels } => {
                 let had = self.mine(civ, *world)?.development + plan.grown.get(world).copied().unwrap_or(0);
-                if *levels < 1 || had + levels > MAX_DEVELOPMENT {
+                if !self.can_supply(civ, *world) {
+                    return Err(format!("{world} cannot pay upkeep and grow."));
+                }
+                if *levels < 1 || *levels > MAX_DEVELOPMENT - had {
                     return Err(format!("{world} can grow from {had} to at most {MAX_DEVELOPMENT}."));
                 }
                 *plan.grown.entry(*world).or_default() += levels;

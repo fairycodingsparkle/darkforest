@@ -40,6 +40,7 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     let lived = |s: &StarView| s.guess == Guess::Likely || s.fact.as_ref().is_some_and(|f| f.inhabited && t - f.turn < 20);
     let flight = |s: &StarView, speed: Speed| (s.distance / speed.light()).ceil().max(1.0) as u32;
 
+    let can_launch = b.worlds.iter().any(|w| w.matter > w.upkeep);
     // Attack.
     let shot = rules.weapon_cost * Speed::Fast.energy() * thrift;
     let mut targets: Vec<&StarView> = survey.iter().filter(|s| lived(s) && !aimed(Cargo::Weapon, s.star) && t + flight(s, Speed::Fast) <= b.turns).collect();
@@ -47,7 +48,7 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     let fresh = b.events.iter().any(|e| e.kind == Kind::Discovery);
     let mut worlds = b.worlds.len() + b.craft.iter().filter(|c| c.cargo == Cargo::Settlers).count();
     let ship = |worlds: usize| rules.settlers_cost * Speed::Half.energy() * thrift + rules.settlers_step * (worlds as f64 - 1.0).max(0.0);
-    if let Some(s) = targets.first() {
+    if can_launch && let Some(s) = targets.first() {
         let eager = style == Raider || (t > 70 && style != Hermit) || (fresh && style != Hermit && r.random_bool(0.3));
         if eager && energy >= shot {
             let n = if energy >= 2.5 * shot { 2 } else { 1 };
@@ -65,7 +66,7 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     let saving = style == Raider && !targets.is_empty();
 
     // Talk.
-    if style == Trader && energy > 5.0 && r.random_bool(0.2) {
+    if style == Trader && energy > 5.0 && energy >= rules.beam_cost && r.random_bool(0.2) {
         let known: Vec<&StarView> = survey.iter().filter(|s| s.guess == Guess::Likely).collect();
         if !known.is_empty() {
             let s = known[r.random_range(0..known.len())];
@@ -82,14 +83,14 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     if matches!(style, Trader | Builder | Refuge) {
         for m in b.events.iter().filter_map(|e| e.message.as_ref()).filter(|m| !m.blueprints.is_empty()).take(3) {
             let gifts: Vec<Field> = Field::ALL.into_iter().filter(|f| b.tech[f].level > m.blueprints.iter().find(|p| p.field == *f).map_or(0, |p| p.level)).collect();
-            if !gifts.is_empty() && energy >= 5.0 {
+            if !gifts.is_empty() && energy >= rules.beam_cost.max(5.0) {
                 orders.push(Order::Speak(Speech { reply_to: Some(m.identity.clone()), text: "Thank you. Here is what we know in return.".into(), alias: Some(ALIAS.into()), blueprints: gifts, ..Default::default() }));
                 energy -= rules.beam_cost;
             }
         }
         let words = |m: &&Message| m.blueprints.is_empty() && !m.to_everyone && m.identity.split('#').next() != Some(ALIAS);
         if let Some(m) = b.events.iter().filter_map(|e| e.message.as_ref()).find(words)
-            && energy >= 5.0
+            && energy >= rules.beam_cost.max(5.0)
         {
             orders.push(Order::Speak(Speech { reply_to: Some(m.identity.clone()), text: "We hear you. We trade in blueprints, not in words: send us one, and we will answer with what we know that you do not.".into(), alias: Some(ALIAS.into()), ..Default::default() }));
             energy -= rules.beam_cost;
@@ -99,7 +100,7 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     // Settle.
     let most = match style { Hermit => 4, Sprawler => 999, Refuge => 9, _ => 8 };
     let dry = b.worlds.iter().map(|w| w.matter).min().unwrap_or(0) < 30;
-    if (worlds < most || (dry && worlds < most + 3)) && left > 15 && energy >= ship(worlds) {
+    if can_launch && (worlds < most || (dry && worlds < most + 3)) && left > 15 && energy >= ship(worlds) {
         let worth = |s: &StarView| {
             let matter = s.fact.as_ref().map_or(rules.matter, |f| f.matter) as f64;
             let far = ((s.x - capital.x).hypot(s.y - capital.y).ceil() - 1.0).max(0.0);
@@ -120,7 +121,7 @@ pub fn play(style: Style, b: &Briefing, survey: &[StarView], rules: &Rules, r: &
     for w in by_size.into_iter().take(4) {
         let cap = if style == Refuge && t > 60 && w.star != largest { 1 } else if style == Hermit { 4 } else { MAX_DEVELOPMENT };
         let price = rules.grow_cost * (w.development + 1) as f64;
-        if w.development < cap && w.matter > left.min(15) as i32 * w.development && energy >= price + reserve {
+        if w.matter > w.upkeep && w.development < cap && w.matter > left.min(15) as i32 * w.development && energy >= price + reserve {
             orders.push(Order::Grow { world: w.star, levels: 1 });
             energy -= price;
         }

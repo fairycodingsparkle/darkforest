@@ -477,7 +477,7 @@ fn replies_reach_the_writer_without_revealing_where() {
     while !has(&g, 1, Kind::Message) {
         go(&mut g, vec![]);
     }
-    assert_eq!(g.briefing(1).contacts, [who.clone()]);
+    assert_eq!(g.briefing(1).contacts.as_slice(), std::slice::from_ref(&who));
     let quote = &g.check(1, &sub(&g, say(answer.clone()))).unwrap()[0];
     assert!(quote.arrives.is_none() && quote.at == Some(b), "the price list must not give the distance away");
     assert!(g.check(1, &sub(&g, say(Speech { to: Some(a), ..answer.clone() }))).is_err());
@@ -507,7 +507,7 @@ fn replies_reach_the_writer_without_revealing_where() {
     let to = |w: &String| Order::Speak(Speech { reply_to: Some(w.clone()), text: format!("to {w}"), ..Default::default() });
     go(&mut g, vec![(1, vec![to(&veil), to(&crier)])]);
     let (mut x, mut y) = (false, false);
-    while !g.over() && !(x && y) {
+    while !(g.over() || x && y) {
         go(&mut g, vec![]);
         x |= has(&g, 0, Kind::Message);
         y |= has(&g, 2, Kind::Message);
@@ -551,4 +551,202 @@ fn scripted_civilizations_answer_words_but_not_each_other() {
         assert_eq!(answers(style, "Open Hand#123456", false), 0);
     }
     assert_eq!(answers(Style::Raider, "Vega#123456", false), 0);
+}
+
+#[test]
+fn relay_knowledge_and_orders_wait_for_confirmation() {
+    let mut open = game("relay-delay", 4);
+    let (a, r, target) = (home(&open, 0), home(&open, 1), home(&open, 2));
+    (open.stars[r.i()].x, open.stars[r.i()].y) = (open.stars[a.i()].x + 3.0, open.stars[a.i()].y);
+    let mut occupied = open.clone();
+    open.stars[r.i()].world = None;
+    let orders = [Order::Burn { at: r, energy: 1 }, Order::Speak(Speech { relay: Some(r), to: Some(target), text: "hello".into(), ..Default::default() })];
+    for g in [&mut open, &mut occupied] {
+        g.craft.push(Craft { no: 1, owner: 0, cargo: Cargo::Relay, from: a, to: r, via: None, launched: 0, arrives: 1, speed: Speed::Fast, weapons: 0 });
+        go(g, vec![]);
+    }
+    assert_eq!(open.relays.len(), 1);
+    assert!(occupied.relays.is_empty());
+    while open.turn < 4 {
+        assert_eq!(open.briefing(0), occupied.briefing(0));
+        for o in &orders {
+            for g in [&open, &occupied] {
+                assert!(g.check(0, &sub(g, vec![o.clone()])).is_err());
+            }
+        }
+        go(&mut open, vec![]);
+        go(&mut occupied, vec![]);
+    }
+    assert!(has(&open, 0, Kind::RelayReady));
+    assert_eq!(open.briefing(0).relays.len(), 1);
+    assert!(open.check(0, &sub(&open, orders.to_vec())).is_ok());
+    assert!(occupied.briefing(0).relays.is_empty());
+
+    let mut old = serde_json::to_value(&open).unwrap();
+    old.as_object_mut().unwrap().remove("post_reports");
+    let mut restored: Game = serde_json::from_value(old).unwrap();
+    go(&mut restored, vec![]);
+    assert_eq!(restored.briefing(0).relays, open.briefing(0).relays);
+}
+
+#[test]
+fn probe_loss_is_invisible_until_its_report_arrives() {
+    let mut g = game("probe-delay", 4);
+    let (a, b) = (home(&g, 0), home(&g, 1));
+    (g.stars[b.i()].x, g.stars[b.i()].y) = (g.stars[a.i()].x + 3.0, g.stars[a.i()].y);
+    let foreign = g.stars[b.i()].world.take();
+    g.craft.push(Craft { no: 1, owner: 0, cargo: Cargo::Probe, from: a, to: b, via: None, launched: 0, arrives: 1, speed: Speed::Fast, weapons: 0 });
+    // Keep the other civilization alive while the probe surveys an empty star.
+    let backup = empty_near(&g, a, 4);
+    g.stars[backup.i()].world = foreign.clone();
+    for _ in 0..3 {
+        assert!(g.briefing(0).probes.is_empty());
+        go(&mut g, vec![]);
+    }
+    assert_eq!(g.briefing(0).probes.len(), 1);
+    let mut quiet = g.clone();
+    g.stars[b.i()].world = foreign;
+    g.civs[1].tech[Field::Sensing.i()] = MAX_LEVEL;
+    // This seed detects the probe on turn four.
+    g.seed = "detection-1".into();
+    quiet.seed = g.seed.clone();
+    for _ in 0..2 {
+        go(&mut g, vec![]);
+        go(&mut quiet, vec![]);
+        assert!(g.probes.is_empty());
+        assert_eq!(g.briefing(0), quiet.briefing(0));
+        assert_eq!(g.briefing(0).probes.len(), 1);
+        g = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+    }
+    go(&mut g, vec![]);
+    assert!(has(&g, 0, Kind::ProbeLost));
+    assert!(g.briefing(0).probes.is_empty());
+}
+
+#[test]
+fn exhausted_worlds_cannot_grow_or_launch() {
+    let mut g = game("exhausted", 4);
+    let (a, b) = (home(&g, 0), home(&g, 1));
+    g.stars[a.i()].matter = g.upkeep(0, a);
+    let grow = Order::Grow { world: a, levels: 1 };
+    assert!(g.check(0, &sub(&g, vec![grow.clone()])).is_err());
+    assert!(g.route(0, Cargo::Settlers, Speed::Fast, None, None, b).is_err());
+    g.civs[0].standing.push(StandingOrder { name: "grow".into(), at: a, when: Condition::Turn { turn: 1 }, then: grow, repeat: false });
+    let colony = empty_near(&g, a, 0);
+    g.stars[colony.i()].world = Some(world(&g, a).clone());
+    assert_eq!(g.route(0, Cargo::Settlers, Speed::Fast, None, None, b).unwrap().0, colony);
+    assert!(g.route(0, Cargo::Settlers, Speed::Fast, Some(a), None, b).is_err());
+    go(&mut g, vec![]);
+    assert_eq!(world(&g, a).development, 3);
+}
+
+#[test]
+fn consecutive_standing_actions_cost_the_same_as_manual_orders() {
+    let mut g = game("standing-cost", 4);
+    let (a, b) = (home(&g, 0), home(&g, 1));
+    for action in [Order::Grow { world: a, levels: 1 }, Order::Fortify { world: a }, launch(Cargo::Settlers, b, Speed::Fast)] {
+        let orders = vec![action; 2];
+        g.civs[0].energy = 10_000.0;
+        g.civs[0].energy = g.check(0, &sub(&g, orders.clone())).unwrap().iter().map(|q| q.energy).sum();
+        let mut automatic = g.clone();
+        for (i, then) in orders.iter().cloned().enumerate() {
+            automatic.civs[0].standing.push(StandingOrder { name: i.to_string(), when: Condition::Turn { turn: g.turn }, at: a, then, repeat: false });
+        }
+        go(&mut automatic, vec![]);
+        go(&mut g, vec![(0, orders)]);
+        assert!(automatic.civs[0].standing.is_empty());
+        assert_eq!(automatic.civs[0].energy, g.civs[0].energy);
+        assert_eq!(automatic.briefing(0).worlds, g.briefing(0).worlds);
+        assert_eq!(automatic.briefing(0).craft, g.briefing(0).craft);
+    }
+}
+
+#[test]
+fn destroyed_capital_still_anchors_this_turns_upkeep() {
+    let mut g = game("destroyed-capital", 4);
+    let a = home(&g, 0);
+    let colony = empty_near(&g, a, 0);
+    (g.stars[colony.i()].x, g.stars[colony.i()].y) = (g.stars[a.i()].x + 4.0, g.stars[a.i()].y);
+    g.stars[colony.i()].world = g.stars[a.i()].world.take();
+    go(&mut g, vec![]);
+    assert_eq!(g.stars[colony.i()].matter, 289);
+    assert_eq!(home(&g, 0), colony);
+    go(&mut g, vec![]);
+    assert_eq!(g.stars[colony.i()].matter, 284);
+}
+
+#[test]
+fn expensive_beams_do_not_break_bot_budgets() {
+    let mut g = game("beam-budget", 4);
+    g.rules.beam_cost = 100.0;
+    g.civs[0].energy = 30.0;
+    g.civs[0].tech[Field::Industry.i()] = 1;
+    let mut survey = g.survey_of(0);
+    survey[0].guess = Guess::Likely;
+    let mut b = g.briefing(0);
+    for blueprints in [serde_json::json!([]), serde_json::json!([{"field":"weapons","level":1}])] {
+        b.events.push(serde_json::from_value(serde_json::json!({"kind":"message", "text":"", "message":{"identity":"guest#123456", "text":"hi", "blueprints":blueprints, "to_everyone":false, "terms":false}})).unwrap());
+    }
+    for style in [Style::Trader, Style::Builder, Style::Refuge] {
+        for i in 0..20 {
+            let s = bots::play(style, &b, &survey, &g.rules, &mut g.rng(&format!("bot-{i}")));
+            assert!(!s.orders.iter().any(|o| matches!(o, Order::Speak(_))));
+            g.check(0, &s).unwrap();
+        }
+    }
+}
+
+#[test]
+fn archaeology_is_private_delayed_and_opt_in() {
+    let mut control = game("archaeology", 4);
+    let (a, b) = (home(&control, 0), home(&control, 1));
+    let site = empty_near(&control, a, 0);
+    for (s, x) in [(a, 0.0), (site, 3.0), (b, 15.0)] {
+        (control.stars[s.i()].x, control.stars[s.i()].y) = (x, 0.0);
+    }
+    // Too far for the old capital to supply, close enough for the new one.
+    control.stars[site.i()].matter = 20;
+    control.stars[site.i()].world = Some(darkforest::engine::World { owner: 1, development: 1, limit: None, active: 1, forts: 2, supplied: true });
+    control.craft.push(Craft { no: 1, owner: 0, cargo: Cargo::Settlers, from: a, via: None, to: site, speed: Speed::Fast, launched: 0, arrives: 4, weapons: 0 });
+    let mut experiment = control.clone();
+    experiment.rules.archaeology = true;
+    assert!(!darkforest::docs::rules(&control.rules).contains("Archaeology"));
+    assert!(darkforest::docs::rules(&experiment.rules).contains("Archaeology"));
+    while control.turn < 7 {
+        for c in 0..4 {
+            assert_eq!(control.briefing(c), experiment.briefing(c));
+        }
+        go(&mut control, vec![]);
+        go(&mut experiment, vec![]);
+        if experiment.turn == 2 {
+            assert_eq!(experiment.owner(site), None);
+            experiment = serde_json::from_str(&serde_json::to_string(&experiment).unwrap()).unwrap();
+        }
+    }
+    assert_eq!(experiment.owner(site), Some(0));
+    for c in 1..4 {
+        assert_eq!(control.briefing(c), experiment.briefing(c));
+    }
+    assert!(!has(&control, 0, Kind::Report));
+    let report = experiment.civs[0].events.iter().find(|e| e.kind == Kind::Report).unwrap();
+    assert_eq!(report.star, Some(site));
+    assert!(report.text.contains("turn 1.") && report.text.contains("abandoned") && report.text.contains("2"));
+}
+
+#[test]
+fn archaeology_requires_a_later_successful_landing() {
+    for arrival in [1, 2] {
+        let mut g = game("ruins", 4);
+        g.rules.archaeology = true;
+        g.rules.hit = 1.0;
+        let (a, b, attacker) = (home(&g, 0), home(&g, 1), home(&g, 2));
+        (g.stars[b.i()].x, g.stars[b.i()].y) = (g.stars[a.i()].x + 0.5, g.stars[a.i()].y);
+        g.craft.push(Craft { no: 1, owner: 2, cargo: Cargo::Weapon, from: attacker, via: None, to: b, speed: Speed::Fast, launched: 0, arrives: 1, weapons: 0 });
+        g.craft.push(Craft { no: 1, owner: 0, cargo: Cargo::Settlers, from: a, via: None, to: b, speed: Speed::Fast, launched: 0, arrives: arrival, weapons: 0 });
+        while g.turn <= arrival {
+            go(&mut g, vec![]);
+        }
+        assert_eq!(g.owner(b), Some(0));
+        assert_eq!(g.civs[0].events.iter().any(|e| e.kind == Kind::Report && e.text.contains("destroyed by a weapon")), arrival > 1);
+    }
 }

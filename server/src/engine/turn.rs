@@ -11,6 +11,9 @@ impl Game {
     pub fn resolve(&mut self, subs: &BTreeMap<Civ, Submission>) -> TurnRecord {
         assert!(!self.over(), "the match is over");
         let (t, n) = (self.turn, self.stars.len());
+        if self.post_reports.is_none() {
+            self.post_reports = Some(self.legacy_posts());
+        }
         let (mut glow, mut log) = (vec![0.0; n], vec![]);
         for c in &mut self.civs {
             // A sleeper's news piles up until it wakes.
@@ -24,7 +27,6 @@ impl Game {
             if !self.civs[civ].alive {
                 continue;
             }
-            let mut plan = Plan::default();
             if let Some(sub) = subs.get(&civ) {
                 if !sub.intent.trim().is_empty() {
                     self.civs[civ].plan_turn = t;
@@ -37,7 +39,7 @@ impl Game {
                 }
                 self.civs[civ].sleep = sub.sleep.clone();
             }
-            self.fire_standing(civ, &mut plan, &mut glow, &mut log);
+            self.fire_standing(civ, &mut glow, &mut log);
         }
         // 2. Weapons, then settlers, then everything else that arrives.
         let (landed, flying): (Vec<_>, Vec<_>) = std::mem::take(&mut self.craft).into_iter().partition(|c| c.arrives == t);
@@ -54,6 +56,7 @@ impl Game {
         // 4. Time passes, and light arrives.
         let record_heat = glow;
         self.turn += 1;
+        self.post_reports.as_mut().unwrap().retain(|r| r.post.until >= self.turn && r.lost.is_none_or(|t| t > self.turn));
         self.deliver();
         self.survey();
         self.settle_outcome(t, &mut log);
@@ -61,7 +64,7 @@ impl Game {
         self.record(t, subs, log, &record_heat)
     }
 
-    fn fire_standing(&mut self, civ: Civ, plan: &mut Plan, glow: &mut [f64], log: &mut Vec<Log>) {
+    fn fire_standing(&mut self, civ: Civ, glow: &mut [f64], log: &mut Vec<Log>) {
         let t = self.turn;
         for s in self.civs[civ].standing.clone() {
             if matches!(s.when, Condition::Turn { turn } if turn == t) {
@@ -70,11 +73,17 @@ impl Game {
         }
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.civs[civ].armed).into_iter().partition(|(at, _)| *at <= t);
         self.civs[civ].armed = later;
+        let mut speech = Plan::default();
         for (k, (_, name)) in now.into_iter().enumerate() {
             let Some(rule) = self.civs[civ].standing.iter().find(|s| s.name == name).cloned() else { continue };
-            let result = if self.owner(rule.at) == Some(civ) { self.quote(civ, &Self::anchored(&rule), plan) } else { Err(format!("{} is no longer yours.", rule.at)) };
+            // Prior actions already changed the world and craft counts. Only speech limits span quotes.
+            let mut plan = speech.clone();
+            let result = if self.owner(rule.at) == Some(civ) { self.quote(civ, &Self::anchored(&rule), &mut plan) } else { Err(format!("{} is no longer yours.", rule.at)) };
             let text = match result {
                 Ok(q) if q.energy <= self.civs[civ].energy + 1e-9 => {
+                    if matches!(rule.then, Order::Speak(_)) {
+                        speech = plan;
+                    }
                     log.push(Log { kind: LogKind::Standing, text: format!("standing order \"{name}\" acts at {}", rule.at), civ: Some(civ), star: Some(rule.at), target: None, message: None, arrives: None });
                     self.perform(civ, &Self::anchored(&rule), &q, &format!("{civ}:s{k}"), glow, log);
                     if !rule.repeat {
@@ -112,7 +121,7 @@ impl Game {
                 let lost = r.random::<f64>() < chance;
                 let (v, to) = (world.owner, w.to);
                 if lost {
-                    self.stars[to.i()].world = None;
+                    self.lose_settlement(to, true);
                     let f = self.fact(to);
                     self.learn(v, f);
                     result = "Your weapon destroyed the world at its target.";
@@ -138,6 +147,13 @@ impl Game {
         }
     }
 
+    fn lose_settlement(&mut self, star: Star, destroyed: bool) {
+        let world = self.stars[star.i()].world.take().unwrap();
+        if self.rules.archaeology {
+            self.ruins.insert(star, Ruins { turn: self.turn, destroyed, forts: world.forts });
+        }
+    }
+
     fn settle(&mut self, landed: &[Craft], log: &mut Vec<Log>) {
         let mut by_star: BTreeMap<Star, Vec<&Craft>> = BTreeMap::new();
         for c in landed.iter().filter(|c| c.cargo == Cargo::Settlers) {
@@ -158,6 +174,9 @@ impl Game {
             for ship in ships {
                 let c = ship.owner;
                 match self.owner(s) {
+                    Some(o) if o == c && !self.can_supply(c, s) => {
+                        self.civs[c].events.push(Event::new(Kind::SettlersLost, format!("Your settlers found {s} exhausted and could not stay.")).at(s));
+                    }
                     Some(o) if o == c => {
                         let w = self.stars[s.i()].world.as_mut().unwrap();
                         w.development = (w.development + 1).min(MAX_DEVELOPMENT);
@@ -174,6 +193,12 @@ impl Game {
                         self.report(c, s, Event::new(Kind::SettlersLost, format!("Your settlers found {s} exhausted and could not stay.")).at(s), None);
                     }
                     None => {
+                        // Send the find to the nearest pre-existing world before adding the colony.
+                        if self.rules.archaeology && let Some(r) = self.ruins.remove(&s) && r.turn < self.turn {
+                            let cause = if r.destroyed { "destroyed by a weapon" } else { "abandoned after a supply failure" };
+                            let text = format!("Settlers at {s} recovered a record dated turn {}. The settlement was {cause}. It had {} fortifications.", r.turn, r.forts);
+                            self.report(c, s, Event::new(Kind::Report, text).at(s), None);
+                        }
                         self.stars[s.i()].world = Some(World { owner: c, development: 1, limit: None, forts: 0, active: 0, supplied: true });
                         let civ = &mut self.civs[c];
                         civ.facts.remove(&s);
@@ -189,9 +214,16 @@ impl Game {
     }
 
     /// News for a civilization from a distant star, once the light gets home.
-    fn report(&mut self, civ: Civ, from: Star, event: Event, fact: Option<Fact>) {
+    fn report(&mut self, civ: Civ, from: Star, event: Event, fact: Option<Fact>) -> u32 {
         let near = self.nearest(civ, from);
-        self.mail.push(Mail { at: self.turn + near.map_or(1, |n| self.delay(n, from)), to: civ, heard: near, origin: None, event: Some(event), fact });
+        let at = self.turn + near.map_or(1, |n| self.delay(n, from));
+        self.mail.push(Mail { at, to: civ, heard: near, origin: None, event: Some(event), fact });
+        at
+    }
+
+    fn report_post(&mut self, p: &Post, cargo: Cargo, ready: u32) {
+        let post = PostView { star: p.star, until: p.until };
+        self.post_reports.as_mut().unwrap().push(PostReport { owner: p.owner, cargo, post, ready, lost: None });
     }
 
     fn arrive(&mut self, landed: &[Craft], glow: &mut [f64], log: &mut Vec<Log>) {
@@ -202,8 +234,10 @@ impl Game {
                 Cargo::Probe => self.probes.push(Post { until: t + PROBE_TURNS - 1, ..post }),
                 Cargo::Relay if self.owner(c.to).is_none_or(|o| o == c.owner) => {
                     self.relays.retain(|r| !(r.owner == c.owner && r.star == c.to));
-                    self.relays.push(Post { until: t + RELAY_TURNS, ..post });
-                    self.report(c.owner, c.to, Event::new(Kind::RelayReady, format!("Your relay at {} works until turn {}.", c.to, t + RELAY_TURNS)).at(c.to), None);
+                    let post = Post { until: t + RELAY_TURNS, ..post };
+                    let ready = self.report(c.owner, c.to, Event::new(Kind::RelayReady, format!("Your relay at {} works until turn {}.", c.to, t + RELAY_TURNS)).at(c.to), None);
+                    self.report_post(&post, Cargo::Relay, ready);
+                    self.relays.push(post);
                 }
                 Cargo::Relay => {
                     let o = self.owner(c.to).unwrap();
@@ -294,10 +328,7 @@ impl Game {
                 continue;
             }
             let mine = self.worlds(civ);
-            if self.civs[civ].capital.is_none_or(|c| self.owner(c) != Some(civ)) {
-                self.civs[civ].capital = None;
-                self.pick_capital(civ, &mine, log);
-            }
+            // Even a destroyed capital anchors distances until this turn’s upkeep is paid.
             let (mut total, mut income) = (0, 0.0);
             let yields = self.rules.energy_per_development * (1.0 + 0.12 * self.civs[civ].tech[Field::Industry.i()] as f64);
             let cool = self.coolness(civ);
@@ -324,7 +355,7 @@ impl Game {
             for s in &failed {
                 let gone = self.stars[s.i()].world.as_ref().unwrap().development <= 0;
                 if gone {
-                    self.stars[s.i()].world = None;
+                    self.lose_settlement(*s, false);
                     let f = self.fact(*s);
                     self.learn(civ, f);
                     log.push(Log { kind: LogKind::Starved, text: format!("abandons {s}, which has run dry"), civ: Some(civ), star: Some(*s), target: None, message: None, arrives: None });
@@ -340,7 +371,7 @@ impl Game {
             if total > 0 {
                 c.last_supplied = t;
             }
-            if c.capital.is_some_and(|cap| failed.contains(&cap)) {
+            if c.capital.is_none_or(|cap| !mine.contains(&cap) || failed.contains(&cap)) {
                 let left = self.worlds(civ);
                 self.pick_capital(civ, &left, log);
             }
@@ -374,7 +405,11 @@ impl Game {
             let mut e = Event::new(Kind::Report, format!("Probe at {}, as of turn {t}: {}, {} matter left.", p.star, if f.inhabited { format!("inhabited, development {} with {} active", f.development, f.active) } else { "nobody lives here".into() }, f.matter)).at(p.star);
             e.fact = Some(f.clone());
             if let Some(near) = self.nearest(p.owner, p.star) {
-                self.mail.push(Mail { at: t + self.delay(near, p.star), to: p.owner, heard: Some(near), origin: None, event: news.then_some(e), fact: Some(f.clone()) });
+                let at = t + self.delay(near, p.star);
+                if p.last.is_none() {
+                    self.report_post(&p, Cargo::Probe, at);
+                }
+                self.mail.push(Mail { at, to: p.owner, heard: Some(near), origin: None, event: news.then_some(e), fact: Some(f.clone()) });
             }
             p.last = Some(f);
             if let Some(o) = self.owner(p.star).filter(|o| *o != p.owner) {
@@ -382,7 +417,10 @@ impl Game {
                 if r.random::<f64>() < 0.12 + 0.05 * self.civs[o].tech[Field::Sensing.i()] as f64 {
                     let b = self.seen_from(p.star, p.from) + 10.0 * gauss(&mut r);
                     self.civs[o].events.push(Event::new(Kind::Contact, format!("You found and destroyed a foreign probe at {}.", p.star)).at(p.star).from_bearing(b, 10));
-                    self.report(p.owner, p.star, Event::new(Kind::ProbeLost, format!("Your probe at {} has gone silent.", p.star)).at(p.star), None);
+                    let lost = self.report(p.owner, p.star, Event::new(Kind::ProbeLost, format!("Your probe at {} has gone silent.", p.star)).at(p.star), None);
+                    if let Some(r) = self.post_reports.as_mut().unwrap().iter_mut().find(|r| r.owner == p.owner && r.cargo == Cargo::Probe && r.post.star == p.star && r.post.until == p.until && r.lost.is_none()) {
+                        r.lost = Some(lost);
+                    }
                     continue;
                 }
             }
