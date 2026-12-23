@@ -168,7 +168,30 @@ def candidates(b):
         yield f"Attack {to}", [dict(do="launch", cargo="weapon", to=to, speed="slow")]
 
 
-def choice_prompt(b, options, memory, error, limits):
+def plans(briefing, advice):
+    """Offer distinct bundles first. Group identical adviser decisions to avoid duplicate votes."""
+    if advice["turn"] != briefing["turn"]:
+        raise ValueError("advice is for a different turn")
+    offered = {}
+    for proposal in advice["plans"]:
+        orders = proposal["orders"]
+        if not orders:
+            continue
+        key = json.dumps(orders, sort_keys=True)
+        offered.setdefault(key, ([], orders))[0].append(proposal["style"])
+    for names, orders in offered.values():
+        counts = {}
+        for order in orders:
+            label = order.get("cargo") or order.get("field") or order["do"]
+            counts[label] = counts.get(label, 0) + 1
+        actions = ", ".join(f"{n} {name}" for name, n in counts.items())
+        yield f"Plan ({', '.join(names)}) · {actions}", orders
+    for intent, orders in candidates(briefing):
+        if json.dumps(orders, sort_keys=True) not in offered:
+            yield intent, orders
+
+
+def choice_prompt(b, options, memory, error, limits, *, bundles=False):
     data = dict(
         turn=b["turn"],
         turns=b["turns"],
@@ -183,9 +206,18 @@ def choice_prompt(b, options, memory, error, limits):
     )
     if "opponents" in b:
         data["opponents"] = b["opponents"]
+    system = CHOICE_SYSTEM
+    if bundles:
+        system += (
+            " A plan performs all listed actions together. Other choices perform just one."
+            " Prefer plans when they fit your goals. Do not wait for a colony arriving after the final turn."
+        )
+        data["world_count"] = len(b["worlds"])
+        data["settlers_in_flight"] = sum(c["cargo"] == "settlers" for c in b["craft"])
+        data["urgent"] = [t[:140] for t in b["urgent"] if "`intent`" not in t][:3]
     content = json.dumps(data, separators=(",", ":"))
-    if len(content) + len(CHOICE_SYSTEM) <= limits["input_bytes"]:
-        return [dict(role="system", content=CHOICE_SYSTEM), dict(role="user", content=content)]
+    if len(content) + len(system) <= limits["input_bytes"]:
+        return [dict(role="system", content=system), dict(role="user", content=content)]
     return None
 
 

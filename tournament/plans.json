@@ -1,0 +1,15 @@
+{
+  "name": "Frontier",
+  "seeds": ["cinder"],
+  "rotations": 2,
+  "stars": 24,
+  "rules": {"turns": 60},
+  "limits": {
+    "calls": 72, "attempts": 2, "timeout": 180,
+    "memory_chars": 160, "input_bytes": 6500, "max_tokens": 80
+  },
+  "players": [
+    {"name": "Mistral Nemo", "model": "mistral-nemo:12b", "base_url": "http://127.0.0.1:11434/v1", "json_mode": true, "mode": "plans"},
+    {"name": "Llama 3.1", "model": "llama3.1:8b", "base_url": "http://127.0.0.1:11434/v1", "json_mode": true, "mode": "plans"}
+  ]
+}

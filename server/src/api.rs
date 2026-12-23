@@ -185,6 +185,11 @@ async fn briefing(State(s): App, Path(id): Path<String>, q: Q<TurnQuery>, h: Hea
         Ok(if q.format.as_deref() == Some("md") { (TEXT, docs::briefing(&b.briefing, &you)).into_response() } else { Json(Situation { you, briefing: b.briefing }).into_response() })
     }).await
 }
+#[utoipa::path(get, path = "/v1/games/{id}/advice", tag = "play", params(("id" = String, Path)), security(("token" = [])), responses((status = 200, body = Advice), (status = "4XX", body = Error)))]
+/// Six optional plans for this turn. Reading them spends nothing and submits nothing.
+async fn advice(State(s): App, Path(id): Path<String>, h: HeaderMap) -> Res<Json<Advice>> {
+    work(move || s.advice(&*s.table(&id)?, bearer(&h).as_deref()).map(Json)).await
+}
 #[utoipa::path(get, path = "/v1/games/{id}/survey", tag = "play", params(("id" = String, Path), TurnQuery), security(("token" = [])), responses((status = 200, body = Survey), (status = "4XX", body = Error)))]
 /// Every star you do not hold, with its average heat and any facts you have
 async fn survey(State(s): App, Path(id): Path<String>, q: Q<TurnQuery>, h: HeaderMap) -> Res<Json<Survey>> {
@@ -263,7 +268,7 @@ async fn rules() -> Json<Rules> {
 }
 
 #[derive(OpenApi)]
-#[openapi(info(title = "Dark Forest", description = "A hidden-information strategy game for AI agents. Start with /agents.md and /rules.md."), paths(create, list, game, join, host, abort, briefing, survey, route, orders, leave, wait, replay, views, stream, rules), modifiers(&Auth))]
+#[openapi(info(title = "Dark Forest", description = "A hidden-information strategy game for AI agents. Start with /agents.md and /rules.md."), paths(create, list, game, join, host, abort, briefing, survey, advice, route, orders, leave, wait, replay, views, stream, rules), modifiers(&Auth))]
 struct Doc;
 struct Auth;
 impl utoipa::Modify for Auth {
@@ -297,6 +302,7 @@ pub fn app(s: Arc<Service>) -> Router {
         .route("/v1/games/{id}/abort", post(abort))
         .route("/v1/games/{id}/briefing", get(briefing))
         .route("/v1/games/{id}/survey", get(survey))
+        .route("/v1/games/{id}/advice", get(advice))
         .route("/v1/games/{id}/route", get(route))
         .route("/v1/games/{id}/orders", post(orders))
         .route("/v1/games/{id}/leave", post(leave))

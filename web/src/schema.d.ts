@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/games/{id}/advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Six optional plans for this turn. Reading them spends nothing and submits nothing. */
+        get: operations["advice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/games/{id}/briefing": {
         parameters: {
             query?: never;
@@ -272,6 +289,12 @@ export interface components {
             energy_spent: number;
             /** @description Cost, heat, arrival and warning for each order. */
             quotes: components["schemas"]["Quote"][];
+            /** Format: int32 */
+            turn: number;
+        };
+        /** @description Suggestions based solely on the requesting seat's briefing, survey and public rules. */
+        Advice: {
+            plans: components["schemas"]["Proposal"][];
             /** Format: int32 */
             turn: number;
         };
@@ -638,6 +661,10 @@ export interface components {
             message: string;
             /** @description Index of the order, or nothing if it concerns the whole submission. */
             order?: number | null;
+        };
+        Proposal: {
+            orders: components["schemas"]["Order"][];
+            style: components["schemas"]["Style"];
         };
         /** @description What anyone may know about a match. It never hints at how many civilizations there are. */
         PublicGame: {
@@ -1187,6 +1214,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicGame"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    advice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"];
                 };
             };
             "4XX": {

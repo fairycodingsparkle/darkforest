@@ -288,3 +288,32 @@ class Season(unittest.TestCase):
         path.write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError, "unmatched starts"):
             review.review(blind, roster)
+
+    def test_plans_are_legal_and_do_not_expose_other_seats(self):
+        config = json.loads((HERE / "plans.json").read_text())
+        config.update(rotations=1, rules=dict(turns=24))
+        plans = []
+
+        def model(player, messages, *args):
+            context = json.loads(messages[-1]["content"])
+            self.assertNotIn("opponents", context)
+            self.assertNotIn("seed", context)
+            self.assertNotIn("token", context)
+            self.assertIn("world_count", context)
+            self.assertIn("settlers_in_flight", context)
+            for option in context["options"]:
+                self.assertLessEqual(option["cost"], context["energy"])
+                if option["action"].startswith("Plan ("):
+                    plans.append(option["action"])
+            return dict(choice=0, orders=[dict(do="speak", text="ignored")])
+
+        with patch.object(runner, "chat", side_effect=model):
+            results = runner.play(config, self.server, self.out)
+        self.assertTrue(plans)
+        self.assertTrue(all(row["fallbacks"] == 0 for row in results))
+        for file in (self.out / "public").glob("*.json"):
+            self.assertNotIn('"ignored"', file.read_text())
+
+    def test_advice_for_another_turn_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "different turn"):
+            list(runner.plans({"turn": 1}, {"turn": 2, "plans": []}))
