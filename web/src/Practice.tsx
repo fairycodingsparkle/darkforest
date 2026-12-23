@@ -7,7 +7,7 @@ import { Deck } from './Watch'
 import { HeatChart } from './charts'
 import { Copy } from './bits'
 import { describe, readings } from './logic'
-import { advisers, currentAdviser, defaultPlan, type Plan, challenge, challengeLink, daily, debrief, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
+import { advisers, currentAdviser, defaultPlan, type Plan, challenge, challengeLink, daily, debrief, explainEnding, freshSeed, load, saved, slot, type Engine, type Position, type Quote, type Save, type Snapshot } from './practice'
 import { Letter, Transmit } from './Transmit'
 import './practice.css'
 
@@ -87,14 +87,14 @@ export default function Practice({ url }: { url: string }) {
       title={<h1>Practice replay</h1>} tools={<button onClick={() => watch(undefined)}>Results</button>} /></LocalViews.Provider>
     return <main className="training setup"><div><p className="overline">{save.seed} / Turn {o.last_turn}</p>
       <h1>{o.winner === 0 ? 'You won.' : data.civilizations[o.winner].name + ' won.'}</h1>
-      <p>{o.qualified[0] ? 'Your civilization qualified.' : 'Your civilization did not qualify.'} You finished #{o.ranking.indexOf(0) + 1} with {fmt(o.legacy[0])} legacy.</p>
+      <p>{explainEnding(o)} You finished #{o.ranking.indexOf(0) + 1} with {fmt(o.legacy[0])} legacy.</p>
       {save.history.length < o.last_turn && <p>The remaining civilizations played on after your extinction on turn {save.history.length}.</p>}
       <button className="primary" onClick={() => watch({turn:0})}>Watch replay</button>
       <button onClick={undo}>Retry last decision</button> <button onClick={back}>New galaxy</button>
       <p><Copy label="Copy starting galaxy" text={challengeLink(new URL(location.href), save)} hidden manualFallback /></p>{note}
       <Decisions data={data} save={save} watch={watch} retry={run} />
     </div><div className="console"><h2>Final standings</h2>
-      {o.ranking.map((n, i) => <div className="standingRow" key={n}><span>{i + 1}. {data.civilizations[n].name}</span><span>{fmt(o.legacy[n])}{!o.qualified[n] && ' · out'}</span></div>)}
+      {o.ranking.map((n, i) => <div className="standingRow" key={n}><span>{i + 1}. {data.civilizations[n].name}</span><span>{fmt(o.legacy[n])}{n === o.winner ? ' · winner' : !o.qualified[n] ? ' · out' : ''}</span></div>)}
     </div></main>
   }
   return <>{note}<Table past={session.past} position={state} engine={engine} seed={save.seed} onPlay={orders => run(save, orders)} back={back} undo={undo} /></>

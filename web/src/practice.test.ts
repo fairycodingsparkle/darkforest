@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { currentAdviser, defaultPlan, debrief, challenge, challengeLink, daily } from './practice'
+import { currentAdviser, defaultPlan, debrief, explainEnding, challenge, challengeLink, daily } from './practice'
 import type { TurnRecord } from './api'
 
 test('practice links only share an initial galaxy', () => {
@@ -54,4 +54,11 @@ test('versioned challenge links keep grid geometry, legacy links keep the old la
   const link = challengeLink(url, save)
   expect(challenge(new URL(link).hash)).toEqual({seed:save.seed, turns:100, grid:true})
   expect(challenge('#/practice?seed=course-134&turns=100')).toEqual({seed:save.seed, turns:100})
+})
+
+test('the last civilization can win early without qualifying for final scoring', () => {
+  const result = {winner:0, qualified:[false,false]}
+  expect(explainEnding({...result, ending:'last_alive'})).toContain('wins immediately')
+  expect(explainEnding({...result, ending:'no_survivor'})).toContain('tiebreak')
+  expect(explainEnding({winner:1, qualified:[false,true], ending:'final_turn'})).toContain('needed a supplied world')
 })
