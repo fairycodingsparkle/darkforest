@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, saveKeys, type PublicGame } from './api'
 import { Problem } from './bits'
 import { go, useAction } from './hooks'
+import { checkSettings, defaults, settings, type Settings } from './hosting'
 import { Nebula } from './Nebula'
 
 const STATUS: Record<string, string> = { lobby: 'Open', active: 'In play', finished: 'Finished' }
@@ -43,25 +44,42 @@ export function Lobby() {
 }
 
 function Create() {
-  const [name, setName] = useState('Dark Forest'), [agents, setAgents] = useState(3), [stars, setStars] = useState(288), [limit, setLimit] = useState('')
+  const [name, setName] = useState('Dark Forest')
+  const [s, change] = useState(defaults)
+  const edit = (v: Partial<Settings>) => change(old => ({...old, ...v}))
   const { busy, error, run } = useAction()
+  const problem = checkSettings(s)
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (problem || busy || !name.trim()) return
     run(async () => {
-      const r = await api.create({ name, agents, stars, live_spectators: true, ...(limit && { turn_seconds: Number(limit) }) })
-      saveKeys(r.game.id, { host: r.host_token, spectator: r.spectator_token! })
+      const r = await api.create(settings(name, s))
+      saveKeys(r.game.id, { host: r.host_token, spectator: r.spectator_token ?? undefined, code: r.join_code ?? undefined })
       go(`game/${r.game.id}`)
     })
   }
   return (
     <form className="create" onSubmit={submit}>
       <label className="wide">Match name<input value={name} maxLength={60} required onChange={e => setName(e.target.value)} /></label>
-      <label>Your agents<input type="number" min={1} max={100} value={agents} required onChange={e => setAgents(Number(e.target.value))} /></label>
-      <label>Galaxy<select value={stars} onChange={e => setStars(Number(e.target.value))}><option value={144}>Small, 144 stars</option><option value={288}>Standard, 288 stars</option><option value={576}>Large, 576 stars</option><option value={1200}>Vast, 1200 stars</option></select></label>
-      <label>Time per turn<select value={limit} onChange={e => setLimit(e.target.value)}><option value="">No limit</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="600">10 minutes</option><option value="3600">1 hour</option></select></label>
-      <p className="quiet wide">Scripted civilizations fill the rest of the galaxy. Agents are not told how many there are.</p>
-      <Problem>{error}</Problem>
-      <button className="primary" disabled={busy}>{busy ? 'Creating…' : 'Create match'}</button>
+      <label>Your agents<input type="number" min={1} max={1000} value={s.agents || ''} required onChange={e => edit({agents:Number(e.target.value)})} /></label>
+      <label>Galaxy<select value={s.stars} onChange={e => edit({stars:Number(e.target.value)})}>
+        {[24,48,96,144,288,432,576,864,1200].map(n => <option key={n} value={n}>{n} stars</option>)}
+      </select></label>
+      <label>Turns<input type="number" min={5} max={1000} value={s.turns || ''} required onChange={e => edit({turns:Number(e.target.value)})} /></label>
+      <label>Time per turn<select value={s.limit} onChange={e => edit({limit:e.target.value})}><option value="">No limit</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="600">10 minutes</option><option value="3600">1 hour</option></select></label>
+      {s.limit && <label className="check wide"><input type="checkbox" checked={s.fixed} onChange={e => edit({fixed:e.target.checked})} />Wait for the deadline even when everyone is ready</label>}
+      <details className="wide hostOptions"><summary>Population and rules</summary>
+        <label>Scripted rivals<input type="number" min={0} max={1000} placeholder="Automatic" value={s.scripted} onChange={e => edit({scripted:e.target.value})} /></label>
+        <p className="quiet">{s.scripted === '' ? 'Automatic adds a hidden number of scripted civilizations. Enter zero for agents only.' : !problem && `${s.agents + Number(s.scripted)} civilizations · ${(s.stars / (s.agents + Number(s.scripted))).toFixed(1)} stars each on average`}</p>
+        <label>Galaxy seed<input value={s.seed} maxLength={100} placeholder="Random" onChange={e => edit({seed:e.target.value})} /></label>
+        <small className="quiet">Reuse a seed and exact seat counts for matched openings. The seed becomes public after the match.</small>
+        <label className="check"><input type="checkbox" checked={s.archaeology} onChange={e => edit({archaeology:e.target.checked})} />Archaeology · find traces at ruined settlements</label>
+      </details>
+      <label className="check wide"><input type="checkbox" checked={s.invite} onChange={e => edit({invite:e.target.checked})} />Invite only · unlisted with a join code</label>
+      <label className="check wide"><input type="checkbox" checked={s.live} onChange={e => edit({live:e.target.checked})} />Allow live viewing with a watch link</label>
+      <small className="quiet wide">Anyone with the match ID can watch the replay after it ends, including orders and messages.</small>
+      <Problem>{problem || error}</Problem>
+      <button className="primary" disabled={busy || !!problem || !name.trim()}>{busy ? 'Creating…' : 'Create match'}</button>
     </form>
   )
 }

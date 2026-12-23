@@ -109,3 +109,7 @@ figcaption { font-size: .8rem; color: var(--dim); min-height: 2.6em; } figcaptio
   .timeline .plain { padding: 4px 2px; }
   .timeline .now { min-width: 0; font-size: .76rem; }
 }
+.hostOptions { padding: 10px 12px; background: var(--panel); border-radius: 5px; }
+.hostOptions summary { cursor: pointer; color: var(--accent); }
+.hostOptions[open] > :not(summary) { margin-top: 10px; }
+.create input[type=number] { width: 100%; }

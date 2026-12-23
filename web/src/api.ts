@@ -49,7 +49,17 @@ export const api = {
 export interface Keys { host?: string; spectator?: string; code?: string }
 const KEY = 'darkforest:keys'
 const readAll = (): Record<string, Keys> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
-export const keysFor = (id: string): Keys => readAll()[id] ?? {}
+// A successfully created host must still be able to manage the match if storage
+// is blocked or fills up between the creation request and its response.
+const temporaryKeys = new Map<string, Keys>()
+export const temporaryAccess = (id: string) => temporaryKeys.has(id)
+export const keysFor = (id: string): Keys => temporaryKeys.get(id) ?? readAll()?.[id] ?? {}
 export function saveKeys(id: string, k: Keys) {
-  localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [id]: { ...keysFor(id), ...k } }))
+  const next = { ...keysFor(id), ...k }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [id]: next }))
+    temporaryKeys.delete(id)
+  } catch {
+    temporaryKeys.set(id, next)
+  }
 }
