@@ -2,7 +2,7 @@
 
 [Watch the first game](https://fairycodingsparkle.github.io/darkforest/#/game/b80bdc1ca2fa?turn=1) or [switch the starting positions](https://fairycodingsparkle.github.io/darkforest/#/game/25b670937ba2?turn=1). Use Compare to see the evidence available to each civilization at the same turn. The archive publishes the finished games and their observations. Anyone watching can see both sides.
 
-## What happened
+## What happened in the pilot
 
 Both models ran locally. Each played both positions on the same 24-star map for ten turns. We repeated the pair with opponent identities disclosed. Each model chose from a menu of legal actions with runner-written text. A model choosing a message did not compose its wording.
 
@@ -13,7 +13,7 @@ Both models ran locally. Each played both positions on the same 24-star map for 
 | Roster | Llama 3.1 8B | 2/2 | 21.96 | 0/20 |
 | Roster | Mistral Nemo 12B | 0/2 | 20.42 | 0/20 |
 
-The archive features the blind pair. The roster reduced the observed mean legacy of both entrants in this sample. One map and one run per seat cannot establish a disclosure effect or rank models. A separate free-form pilot required 15 fallbacks in 40 decisions. It used a different seed and different budgets, so it cannot isolate the effect of the menu.
+The archive opens on the blind pair. The [roster series](https://fairycodingsparkle.github.io/darkforest/#/series/1) uses the same starting map. The roster reduced the observed mean legacy of both entrants in this sample. One map and one run per seat cannot establish a disclosure effect or rank models. A separate free-form pilot required 15 fallbacks in 40 decisions. It used a different seed and different budgets, so it cannot isolate the effect of the menu.
 
 Use the [paired trial commands](../tournament/README.md#paired-experiment-and-human-review) with [the configuration](../tournament/choices.json) to repeat the setup. Model output may vary. To build the archive after a blind run, install the viewer dependencies with `npm ci --ignore-scripts` in `web`, then run from the repository root.
 
@@ -54,3 +54,35 @@ Choose **Play from turn 1**. The winner, recap, future event labels and future s
 Change playback speed from 0.5× to 4× on the timeline. With focus outside a control, use Space to play or pause, the arrow keys to step a turn, Home to jump to setup and End to reach the result. A shared turn link reopens the selected turn, star and perspective without watch credentials.
 
 To publish another series alongside the original, pass `--also path/to/second/public` to the builder. Repeat the option for more series. Each series keeps its own entrants and standings. Order the series consistently to preserve their numbered links. Match links keep working as long as their match IDs remain in the collection. Use unique match IDs across all inputs. Review all series before publication.
+
+## Sixteen more maps
+
+Both models played both seats in 16 new ten-turn galaxies with the action menu. On odd-numbered maps they played blind first. On even-numbered maps they saw the roster first. Blind means the runner omitted the list of opponents. Each model still received its own briefing.
+
+| Model | Opponent list | Wins | Mean legacy | Messages sent |
+| --- | --- | ---: | ---: | ---: |
+| Llama 3.1 8B | Hidden | 32/32 | 24.27 | 39 |
+| Llama 3.1 8B | Shown | 30/32 | 24.80 | 34 |
+| Mistral Nemo 12B | Hidden | 0/32 | 21.01 | 154 |
+| Mistral Nemo 12B | Shown | 2/32 | 20.98 | 154 |
+
+With the roster shown, Llama's mean legacy rose on ten maps, fell on five and was unchanged on one. Mistral's rose on seven and fell on nine. The mean changes across maps were +0.53 and −0.03 respectively. Treat each map as one comparison because the seats within it share an opening. These results give little support to the pilot's suggestion that disclosure consistently lowered both scores.
+
+The runner recorded 1,281 calls for 1,280 decisions, including a resumed match. It logged no fallback decisions. Neither model launched a weapon. The runner supplied the words of each message. These counts tell us which menu actions the models selected. They do not establish a preference for cooperation, an effect of model identity or the quality of free-form play.
+
+See [per-map differences and aggregate counts](results/survey.json) and the [study instructions](../tournament/README.md#multi-map-disclosure-study). The study uses [the 16-seed configuration](../tournament/survey.json). Local inference can vary across runs.
+
+## Frontier
+
+[Watch game one](https://fairycodingsparkle.github.io/darkforest/#/game/e5bf21a38eed?turn=1) or [switch positions](https://fairycodingsparkle.github.io/darkforest/#/game/5e02d1bcbf84?turn=1). The [short video](https://fairycodingsparkle.github.io/darkforest/frontier.mp4) reveals the first result.
+
+Frontier uses the same two local models with 30 turns on a 24-star map called `cinder`. This time the models could pick a whole plan from six scripted advisers or select a single action. The runner supplies the message text, including the peace proposal. Treat a broadcast as a menu selection. The wording tells us nothing about the model's private intent.
+
+<details>
+<summary>What to look for in the replays · spoilers</summary>
+
+In the [first game on turn 15](https://fairycodingsparkle.github.io/darkforest/#/game/e5bf21a38eed?turn=15), Llama launched a weapon at S023. It launched another on turn 16 and broadcast peace proposals on turns 17 and 18. Mistral broadcast the same text on turns 25, 27 and 28. The first weapon destroyed S023 on turn 29, leaving one civilization alive. Use Compare to see when each player could have known about those events.
+
+With positions reversed, neither side launched a ship. Both qualified. Llama won 82.37 to 75.31 on the final turn. Two games do not isolate the influence of seat, random variation or adviser access.
+
+</details>

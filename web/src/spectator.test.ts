@@ -4,7 +4,7 @@ import { conversation } from './logic'
 import { bookmark, cameraTarget, diplomacy, highlights, observations, recap, turnLink } from './spectator'
 
 const record = (turn: number, log: unknown[] = [], scores = [0, 0]) => ({
-  turn, log, civs: scores.map(legacy => ({ legacy, alive: true, worlds: 1 })), worlds: { S001: { owner: 1, capital: true } },
+  turn, log, craft: [], civs: scores.map(legacy => ({ legacy, alive: true, worlds: 1 })), worlds: { S001: { owner: 1, capital: true } },
 }) as unknown as TurnRecord
 const replay = (turns: TurnRecord[]) => ({
   game: {}, stars: { S001: [0, 1] }, civilizations: [{ name: 'North' }, { name: 'South', scripted: 'hermit' }], turns,
@@ -72,4 +72,15 @@ test('unqualified survivors do not imply extinction', () => {
   const data = replay([record(0), record(1)])
   data.game.outcome = { winner: 0, ranking: [0, 1], qualified: [false, false], legacy: [1, 1], ending: 'no_survivor', last_turn: 1 }
   expect(recap(data)).toContain('No civilization qualified. North won the tiebreak.')
+})
+
+test('highlight the first weapon launch once, following the route to its destination', () => {
+  const first = { id:'C1', cargo:'weapon' as const, owner:0, launched:1, arrives:12, route:['S003','S002','S001'] }
+  const data = replay([record(0), record(1), record(2)])
+  data.turns[1].craft = [{...first, cargo:'relay'}, first]
+  data.turns[2].craft = [first, {...first, id:'C2', launched:2}]
+  expect(highlights(data)).toMatchObject([{
+    turn:1, star:'S003', text:'North launches a weapon from S003 toward S001 · due turn 12',
+  }])
+  expect(cameraTarget(data, 1, 1)).toBeUndefined()
 })

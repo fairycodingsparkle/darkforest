@@ -21,13 +21,13 @@ def check(browser, origin, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not page.locator(".profile").first.is_visible()
     series_links = page.locator(".seriesList a")
-    if series_links.count() > 1:
-        series_links.nth(1).click()
-        page.locator(".seriesList a[aria-current=page][href='#/series/1']").wait_for()
+    for i in range(1, series_links.count()):
+        series_links.nth(i).click()
+        page.locator(f".seriesList a[aria-current=page][href='#/series/{i}']").wait_for()
         page.locator(".replayLink").first.click()
         page.locator(".bar h1").wait_for()
         page.go_back()
-        page.locator(".seriesList a[aria-current=page][href='#/series/1']").wait_for()
+        page.locator(f".seriesList a[aria-current=page][href='#/series/{i}']").wait_for()
         page.locator(".seriesList a").first.click()
         page.locator(".seriesList a[aria-current=page][href='#/']").wait_for()
     page.get_by_text("Reveal standings").click()

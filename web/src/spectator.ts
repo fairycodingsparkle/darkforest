@@ -56,6 +56,19 @@ export function highlights(data: Replay): Highlight[] {
       const star = l.star ?? home(t) ?? home(data.turns[t.turn - 1])
       best = { turn: t.turn, star, score, text: `${actor.name} ${l.text}${target ? ' · ' + target.name : ''}` }
     }
+    // Show the first weapon launch by each civilization, even when the hit
+    // is many turns away. Its destination does not identify the owner.
+    for (const craft of t.craft) {
+      const key = `${craft.owner}-weapon`
+      if (craft.cargo !== 'weapon' || craft.launched !== t.turn || seen.has(key)) continue
+      seen.add(key)
+      const actor = data.civilizations[craft.owner]
+      const score = actor.scripted ? 6 : 18
+      if (best && score <= best.score) continue
+      const star = craft.route[0], to = craft.route.at(-1)
+      best = { turn: t.turn, star, score,
+        text: `${actor.name} launches a weapon from ${star} toward ${to} · due turn ${craft.arrives}` }
+    }
     if (best) candidates.push(best)
   }
   // Give each phase of a long match a chance to appear alongside the highest scoring turns.
