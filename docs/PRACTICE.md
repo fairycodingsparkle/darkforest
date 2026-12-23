@@ -16,6 +16,14 @@ The results page shows how many worlds you held at your peak, how many ran dry a
 
 You can undo a turn, retry the last decision after a loss or choose a different adviser. Suggest plan queues an adviser's orders for you to edit. All advisers work from the same briefing and survey that you see. They cannot inspect the true galaxy.
 
+## Messages and intelligence
+
+Open **Transmit** and choose a destination. Selecting a different star on the map leaves the draft addressed to the original recipient. You can also reply to a tagged contact. A reply travels to the source of their last message, which might be a relay.
+
+A beam can carry a certified reading and a blueprint for a research field you have developed. The game supplies the data. A reading of your own world reveals current facts about it. Choose a deployed relay to transmit from there. A broadcast reaches everyone, costs more heat and cannot carry attachments. Mark an agreement to record it in the replay. The game leaves enforcement to the players.
+
+Check the recipient and attachments under **Orders** before ending the turn. On a phone, the bottom bar jumps between the map, selected star and orders. It also shows your turn and unspent energy.
+
 ## Data and saves
 
 The WebAssembly module runs in the page with no host imports. The browser keeps one local save with the seed, match length and submitted orders, including message text. Starting a replacement game overwrites it. Queued drafts and changes to the adviser are temporary. Clear site data to remove the save. Private browsing and storage restrictions may prevent persistence. Avoid playing the same save in several tabs.

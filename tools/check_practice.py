@@ -40,6 +40,31 @@ def check(browser, origin, width, length):
     home = page.get_by_label("Selected star").input_value()
     page.locator(".star.open").first.locator(".hit").click(force=True)
     assert page.get_by_label("Selected star").input_value() != home
+    destination = page.get_by_label("Selected star").input_value()
+    if width == 390:
+        button(destination).click()
+        assert page.evaluate("document.activeElement.id") == "practice-star"
+    page.locator(".transmit summary").click()
+    page.get_by_label("Message", exact=True).fill("Safe passage?")
+    assert button("Queue message").is_disabled()
+    recipient = page.get_by_role("combobox", name="Recipient", exact=True)
+    recipient.select_option("star:" + destination)
+    page.get_by_label("Attach reading").select_option(home)
+    page.get_by_label("Record as an agreement").check()
+    page.get_by_label("Selected star").select_option(home)
+    assert recipient.input_value() == "star:" + destination
+    button("Queue message").click()
+    if width == 390:
+        button("Orders (1)").click()
+        assert page.evaluate("document.activeElement.id") == "practice-orders"
+    plan = page.locator(".turnPlan").inner_text()
+    assert "Beam " + destination in plan and "Reading of " + home in plan and "Agreement" in plan, plan
+    button("Remove order 1").click()
+    page.locator(".transmit summary").click()
+    page.get_by_label("Selected star").select_option(destination)
+    if width == 390:
+        button("Map").click()
+        assert page.evaluate("document.activeElement.id") == "practice-map"
     page.locator(".choice").filter(has_text="Observe").click()
     button("Remove order 1").click()
     page.locator(".course summary").click()
