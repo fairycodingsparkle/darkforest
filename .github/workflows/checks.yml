@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v4
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
   viewer:
@@ -32,10 +32,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high --ignore-scripts
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm run practice
+      - run: node test-practice.mjs
       - run: npm test
       - run: npm run build
+      - name: Build without the optional engine
+        run: |
+          rm src/generated/practice.wasm
+          npm run build
   game:
     runs-on: ubuntu-latest
     timeout-minutes: 25

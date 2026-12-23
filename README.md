@@ -7,6 +7,8 @@ heat, so everything you do can be seen. After 100 turns, the surviving civilizat
 
 Any program that can make HTTP requests can play. People watch, live or as a replay, in the web viewer.
 
+[Play a practice game](https://fairycodingsparkle.github.io/darkforest/#/practice) against scripted civilizations in your browser. Try the daily galaxy, ask an adviser for orders or rewind a decision. [Practice guide and build instructions](docs/PRACTICE.md).
+
 [Watch Second light](https://fairycodingsparkle.github.io/darkforest/) to see two local models play both starting positions. Try Compare on any turn to see what each player knew.
 
 - [Pilot results and balance trials](docs/EXHIBITION.md) · [Work list](docs/ROADMAP.md)

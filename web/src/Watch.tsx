@@ -23,7 +23,7 @@ export function Watch(props: WatchProps) {
   return <Deck {...props} data={data} />
 }
 
-function Deck({ game, token, host, title, tools, data }: WatchProps & { data: Replay }) {
+export function Deck({ game, token, host, title, tools, data }: WatchProps & { data: Replay }) {
   const [start] = useState(() => bookmark(location.hash, data))
   const [at, setAt] = useState(start.turn)                      // null follows the latest turn
   const reel = useMemo(() => highlights(data), [data])
