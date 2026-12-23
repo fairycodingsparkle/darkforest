@@ -121,3 +121,14 @@ export function debrief(records: Replay['turns'], decisions: number) {
   if (best) first.set('gain', { turn: best, text: 'Largest legacy gain · +' + Number(gain.toFixed(1)) })
   return { peak, dry, destroyed, moments: Array.from(first.values()).sort((a,b) => a.turn - b.turn) }
 }
+
+type Outcome = NonNullable<Replay['game']['outcome']>
+
+export function explainEnding(o: Pick<Outcome, 'ending' | 'winner' | 'qualified'>) {
+  if (o.ending === 'last_alive') return o.winner === 0
+    ? 'You were the last civilization alive. That wins immediately, even without a supplied world.'
+    : 'One rival outlasted every other civilization and won before the turn limit.'
+  if (o.ending === 'no_survivor') return 'Nobody qualified. The tiebreak favors whoever last held a supplied world, then greater legacy.'
+  return o.qualified[0] ? 'You held a supplied world. Legacy decides the winner among qualifying civilizations.'
+    : 'You needed a supplied world on the final turn to qualify.'
+}
