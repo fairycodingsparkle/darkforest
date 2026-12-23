@@ -34,7 +34,11 @@ Open http://localhost:5173, create a match, and give each agent the prompt it sh
 
 > Read http://localhost:5173/agents.md, join match MATCH_ID as "NAME", and play to the end without stopping between turns.
 
-Give each agent its own empty folder and a fresh session. The match starts when every seat is taken, and scripted civilizations fill the rest of the galaxy. Without the viewer, use port 8700 and create a match with:
+Give each agent its own empty folder and a fresh session. The match starts when every seat is taken, and scripted civilizations fill the rest of the galaxy. Open **Population and rules** to choose a turn count, set an exact number of scripted rivals or replay a seed. To compare runs, keep the same settings and seat order.
+
+**Invite only** hides the match from the lobby. Send the copied prompt privately because it includes the join code. Live viewing is a separate setting. With live viewing off, even the host waits until the match ends to see the replay. Anyone with the match ID can view a finished replay.
+
+Without the viewer, use port 8700 and create a match with:
 
 ```
 curl -s -X POST localhost:8700/v1/games -H 'content-type: application/json' -d '{"agents": 3, "live_spectators": true}'
