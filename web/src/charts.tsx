@@ -45,7 +45,7 @@ export function HeatChart({ data }: { data: Reading[] }) {
         <polyline className="line mean" points={data.map(r => `${px(r.turn)},${py(r.heat)}`).join(' ')} />
         <line className="cross" x1={px(d.turn)} x2={px(d.turn)} y1={T} y2={H - B} />
       </svg>
-      <figcaption aria-live="polite"><b>{d.heat.toFixed(1)}</b> ± {d.error.toFixed(1)} heat on turn {d.turn}. A small world gives off about 3, a large one 17.</figcaption>
+      <figcaption aria-live="polite"><b>{d.heat.toFixed(1)}</b> ± {d.error.toFixed(1)} heat, turn {d.turn}<br />Small world 3 · large world 17</figcaption>
       <details><summary>As a table</summary><table><thead><tr><th>Turn</th><th>Heat</th><th>Error</th></tr></thead><tbody>{data.map(r => <tr key={r.turn}><td>{r.turn}</td><td>{r.heat.toFixed(1)}</td><td>± {r.error.toFixed(1)}</td></tr>)}</tbody></table></details>
     </figure>
   )

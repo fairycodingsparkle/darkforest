@@ -36,6 +36,35 @@ export function describe(o: Order): string {
   }
 }
 
+/** What an order acts on, for a list that names the action once. A star can be opened from it. */
+export interface Act { verb: string; star?: string; text: string; full: string; hostile?: boolean }
+export function act(o: Order): Act {
+  const full = describe(o), some = (verb: string, star: string, more = '') => ({ verb, star, text: star + more, full })
+  switch (o.do) {
+    case 'grow': return some('Grow', o.world, (o.levels ?? 1) > 1 ? ` +${o.levels}` : '')
+    case 'set_active': return some('Run', o.world, ` ${o.active}`)
+    case 'fortify': return some('Fortify', o.world)
+    case 'research': return { verb: 'Research', text: `${o.field} ${o.energy}`, full }
+    case 'observe': return some('Observe', o.star)
+    case 'ping': return some('Ping', o.star)
+    case 'launch': return { ...some({ settlers: 'Settle', weapon: 'Strike', probe: 'Probe', relay: 'Relay' }[o.cargo], o.to), hostile: o.cargo === 'weapon' }
+    case 'monument': return some('Monument', o.world, ` ${o.energy}`)
+    case 'speak': return o.to ? some('Message', o.to) : { verb: 'Message', text: o.reply_to ? `reply to ${o.reply_to}` : 'everyone', full }
+    case 'burn': return some('Burn', o.at, ` ${o.energy}`)
+    case 'standing': return { verb: 'Standing', text: o.rule.name, full }
+    case 'cancel_standing': return { verb: 'Cancel', text: o.name, full }
+  }
+}
+/** Orders by what they do, in the order given. */
+export function acts(orders: Order[]): [verb: string, acts: Act[]][] {
+  const by = new Map<string, Act[]>()
+  for (const a of orders.map(act)) by.set(a.verb, [...(by.get(a.verb) ?? []), a])
+  return [...by]
+}
+
+/** Where a civilization stands by legacy on a turn, from 1. The dead come after the living. */
+export const standing = (civs: TurnRecord['civs'], n: number) => 1 + civs.filter((c, i) => i !== n && (c.alive !== civs[n].alive ? c.alive : c.legacy > civs[n].legacy)).length
+
 /** Colors go to outside agents only, in a fixed order. Scripted civilizations stay gray. */
 export function palette(civs: Replay['civilizations']): (civ: number) => string {
   const agents = civs.flatMap((c, i) => (c.scripted ? [] : [i]))
@@ -63,4 +92,4 @@ export function conversation(turns: TurnRecord[], upTo: number): Talk[] {
 
 const KEY = new Set(['strike', 'destroyed', 'contact', 'extinct', 'homeless', 'capital', 'end', 'standing', 'monument'])
 export const isKey = (kind: string) => KEY.has(kind)
-export const ENDING: Record<string, string> = { final_turn: 'the greatest legacy after the final turn', last_alive: 'being the last civilization alive', no_survivor: 'lasting longest, since nobody held a living world at the end' }
+export const ENDING: Record<string, string> = { final_turn: 'Greatest legacy', last_alive: 'Last one alive', no_survivor: 'Lasted longest' }
